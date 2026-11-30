@@ -65,7 +65,7 @@
   },
   {
    "default": "1",
-   "description": "Muestra el botón Enviar por WhatsApp para compartir enlaces temporales de la factura y su PDF.",
+   "description": "Muestra el botón Enviar por WhatsApp para compartir el enlace de la factura.",
    "fieldname": "enable_pos_whatsapp_link",
    "fieldtype": "Check",
    "label": "Mostrar botón para enviar link por WhatsApp"

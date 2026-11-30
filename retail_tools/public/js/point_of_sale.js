@@ -8,8 +8,6 @@
 	function show_whatsapp_dialog(share) {
 		const escaped_name = frappe.utils.escape_html(share.invoice_name);
 		const escaped_invoice_url = frappe.utils.escape_html(share.invoice_url);
-		const escaped_pdf_url = frappe.utils.escape_html(share.pdf_url);
-		const escaped_expiry = frappe.utils.escape_html(share.expires_on);
 		const dialog = new frappe.ui.Dialog({
 			title: __("Enviar factura por WhatsApp"),
 			fields: [
@@ -23,11 +21,9 @@
 				{
 					fieldname: "share_links",
 					fieldtype: "HTML",
-					options: `<p>${__("El mensaje incluirá enlaces seguros para ver la factura y descargar su PDF.")}</p>
+					options: `<p>${__("El mensaje incluirá el enlace de la factura.")}</p>
 						<p><strong>${escaped_name}</strong><br>
-						<a href="${escaped_invoice_url}" target="_blank" rel="noopener noreferrer">${__("Ver factura")}</a> ·
-						<a href="${escaped_pdf_url}" target="_blank" rel="noopener noreferrer">${__("Descargar PDF")}</a></p>
-						<p class="text-muted">${__("Enlaces válidos hasta")}: ${escaped_expiry}</p>`,
+						<a href="${escaped_invoice_url}" target="_blank" rel="noopener noreferrer">${__("Ver factura")}</a></p>`,
 				},
 			],
 			primary_action_label: __("Abrir WhatsApp"),
@@ -39,8 +35,7 @@
 					return;
 				}
 
-				const message = `${__("Factura POS")} ${share.invoice_name}\n${__("Ver factura")}: ${share.invoice_url}\n${__("Descargar PDF")}: ${share.pdf_url}\n${__("Enlaces válidos hasta")}: ${share.expires_on}`;
-				const url = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+				const url = `https://wa.me/${digits}?text=${encodeURIComponent(share.invoice_url)}`;
 				window.open(url, "_blank", "noopener,noreferrer");
 				dialog.hide();
 			},

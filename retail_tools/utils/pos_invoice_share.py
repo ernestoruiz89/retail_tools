@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Ernesto Ruiz and contributors
 # For license information, please see license.txt
 
-"""Expiring print and PDF links for submitted POS invoices."""
+"""Expiring print links for submitted POS invoices."""
 
 from urllib.parse import urlencode
 
@@ -37,7 +37,7 @@ def get_pos_receipt_options() -> dict[str, bool]:
 
 @frappe.whitelist()
 def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
-	"""Issue one Frappe Document Share Key for both public receipt URLs."""
+	"""Issue a Frappe Document Share Key for the public receipt URL."""
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Debe iniciar sesión para compartir una factura POS."), frappe.PermissionError)
 	if not _setting_enabled("enable_pos_whatsapp_link", default=True):
@@ -55,13 +55,10 @@ def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
 	base_url = get_url(allow_header_override=False).rstrip("/")
 	common = {"doctype": "POS Invoice", "name": invoice.name, "format": print_format, "key": key}
 	invoice_url = f"{base_url}/printview?{urlencode(common)}"
-	pdf_url = f"{base_url}/api/method/frappe.utils.print_format.download_pdf?{urlencode(common)}"
 	phone = frappe.db.get_value("Customer", invoice.customer, "mobile_no") if invoice.customer else None
 
 	return {
 		"invoice_name": invoice.name,
 		"invoice_url": invoice_url,
-		"pdf_url": pdf_url,
 		"phone": phone or "",
-		"expires_on": str(expires_on),
 	}

@@ -88,32 +88,30 @@ class PosInvoiceShareTest(unittest.TestCase):
 			{"hide_email_receipt": True, "enable_whatsapp_link": False},
 		)
 
-	def test_share_links_use_the_same_expiring_key_and_profile_format(self):
+	def test_share_link_uses_an_expiring_key_and_profile_format(self):
 		invoice = FakeInvoice()
 		module, frappe, utils = load_module(invoice)
 		share = module.get_pos_invoice_share(invoice.name)
 
 		self.assertTrue(invoice.print_checked)
 		self.assertEqual(invoice.key_expiry, "2026-12-30")
-		self.assertEqual(share["expires_on"], "2026-12-30")
 		self.assertEqual(share["phone"], "+505 8888-8888")
 		self.assertEqual(share["invoice_name"], invoice.name)
 		self.assertEqual(urlparse(share["invoice_url"]).path, "/printview")
 		self.assertEqual(
-			urlparse(share["pdf_url"]).path,
-			"/api/method/frappe.utils.print_format.download_pdf",
+			set(share),
+			{"invoice_name", "invoice_url", "phone"},
 		)
-		for url in (share["invoice_url"], share["pdf_url"]):
-			self.assertEqual(urlparse(url).hostname, "pos.example.com")
-			self.assertEqual(
-				parse_qs(urlparse(url).query),
-				{
-					"doctype": ["POS Invoice"],
-					"name": [invoice.name],
-					"format": ["Factura POS con QR"],
-					"key": ["secret-token"],
-				},
-			)
+		self.assertEqual(urlparse(share["invoice_url"]).hostname, "pos.example.com")
+		self.assertEqual(
+			parse_qs(urlparse(share["invoice_url"]).query),
+			{
+				"doctype": ["POS Invoice"],
+				"name": [invoice.name],
+				"format": ["Factura POS con QR"],
+				"key": ["secret-token"],
+			},
+		)
 		utils.get_url.assert_called_once_with(allow_header_override=False)
 		frappe.get_doc.assert_called_once_with("POS Invoice", invoice.name)
 
