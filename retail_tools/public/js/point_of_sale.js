@@ -1,53 +1,35 @@
-/* global erpnext, frappe */
+/* global frappe */
 
 (() => {
-	const pos_page = frappe.pages["point-of-sale"];
-	if (!pos_page?.on_page_load || pos_page.on_page_load.rt_discount_field_patch) return;
+	const page = frappe.pages["point-of-sale"];
+	const on_page_load = page?.on_page_load;
+	if (!on_page_load || on_page_load.rt_discount_visibility) return;
 
-	const original_on_page_load = pos_page.on_page_load;
-
-	pos_page.on_page_load = function (wrapper) {
-		const original_require = frappe.require;
-
-		frappe.require = function (assets, callback) {
-			const asset_list = Array.isArray(assets) ? assets : [assets];
-			const loads_pos_bundle = asset_list.some((asset) =>
-				String(asset).includes("point-of-sale.bundle.js")
-			);
-
-			if (!loads_pos_bundle || typeof callback !== "function") {
-				return original_require.apply(this, arguments);
-			}
-
-			const args = Array.from(arguments);
-			args[1] = function () {
-				const item_details = erpnext.PointOfSale?.ItemDetails;
-				const prototype = item_details?.prototype;
-
-				if (prototype && !prototype.rt_discount_field_patch) {
-					const original_get_form_fields = prototype.get_form_fields;
-
-					prototype.get_form_fields = function (item) {
-						const fields = original_get_form_fields.call(this, item);
-						return this.allow_discount_change
-							? fields
-							: fields.filter((fieldname) => fieldname !== "discount_percentage");
-					};
-					prototype.rt_discount_field_patch = true;
-				}
-
-				return callback.apply(this, arguments);
-			};
-
-			return original_require.apply(this, args);
-		};
-
-		try {
-			return original_on_page_load.call(this, wrapper);
-		} finally {
-			frappe.require = original_require;
+	frappe.dom.set_style(`
+		.rt-pos-hide-manual-discount .cart-totals-section .add-discount-wrapper,
+		.rt-pos-hide-manual-discount .item-details-container .discount_percentage-control {
+			display: none !important;
 		}
-	};
+		.rt-pos-hide-manual-discount .numpad-section [data-button-value="discount_percentage"] {
+			visibility: hidden;
+		}
+	`, "rt-pos-manual-discount");
 
-	pos_page.on_page_load.rt_discount_field_patch = true;
+	page.on_page_load = function (wrapper) {
+		const result = on_page_load.apply(this, arguments);
+		const main = wrapper.querySelector(".layout-main-section");
+		if (main) {
+			const sync_discount_visibility = () => {
+				main.classList.toggle(
+					"rt-pos-hide-manual-discount",
+					Number(wrapper.pos?.settings?.allow_discount_change) !== 1
+				);
+			};
+			// ERPNext mounts a new POS after loading the active profile, including on register changes.
+			new MutationObserver(sync_discount_visibility).observe(main, { childList: true });
+			sync_discount_visibility();
+		}
+		return result;
+	};
+	page.on_page_load.rt_discount_visibility = true;
 })();
