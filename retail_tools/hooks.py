@@ -61,6 +61,10 @@ app_include_js = "/assets/retail_tools/js/retail_tools.min.js"
 # include js in page
 page_js = {"point-of-sale": "public/js/point_of_sale.js"}
 
+website_route_rules = [
+    {"from_route": "/r/<key>", "to_route": "pos_receipt"},
+]
+
 # include js in doctype views
 doctype_js = {"POS Invoice": "public/js/pos_invoice.js"}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}

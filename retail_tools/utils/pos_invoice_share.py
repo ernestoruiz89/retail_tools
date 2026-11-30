@@ -1,13 +1,13 @@
 # Copyright (c) 2026, Ernesto Ruiz and contributors
 # For license information, please see license.txt
 
-"""Expiring print links for submitted POS invoices."""
+"""Short print links for submitted POS invoices."""
 
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, get_url, today
+from frappe.utils import add_days, cint, get_url, getdate, today
 
 from retail_tools.utils.pos_print_format import POS_INVOICE_PRINT_FORMAT_NAME
 
@@ -47,19 +47,13 @@ def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
 	if invoice.docstatus != 1:
 		frappe.throw(_("Solo se pueden compartir facturas POS enviadas."))
 
-	print_format = _pos_print_format_80mm()
+	_pos_print_format_80mm()
 	expiry_days = max(1, cint(frappe.get_system_settings("document_share_key_expiry")) or 90)
 	expires_on = add_days(today(), expiry_days)
 	key = invoice.get_document_share_key(expires_on=expires_on)
 	base_url = get_url(allow_header_override=False).rstrip("/")
-	common = {
-		"doctype": "POS Invoice",
-		"name": invoice.name,
-		"format": print_format,
-		"key": key,
-		"no_letterhead": 1,
-	}
-	invoice_url = f"{base_url}/printview?{urlencode(common)}"
+	encoded_key = quote(key, safe="")
+	invoice_url = f"{base_url}/r/{encoded_key}"
 	phone = frappe.db.get_value("Customer", invoice.customer, "mobile_no") if invoice.customer else None
 
 	return {
@@ -67,3 +61,32 @@ def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
 		"invoice_url": invoice_url,
 		"phone": phone or "",
 	}
+
+
+def resolve_pos_receipt_url(key: str | None) -> str | None:
+	"""Resolve a short receipt link through Frappe's existing share key."""
+	if not isinstance(key, str) or not key or len(key) > 128:
+		return None
+
+	share = frappe.db.get_value(
+		"Document Share Key",
+		{"reference_doctype": "POS Invoice", "key": key},
+		["reference_docname", "expires_on"],
+		as_dict=True,
+	)
+	if not share or (share["expires_on"] and getdate(share["expires_on"]) < getdate(today())):
+		return None
+	if frappe.db.get_value("POS Invoice", share["reference_docname"], "docstatus") != 1:
+		return None
+	if frappe.db.get_value("Print Format", POS_INVOICE_PRINT_FORMAT_NAME, "doc_type") != "POS Invoice":
+		return None
+
+	return "/printview?" + urlencode(
+		{
+			"doctype": "POS Invoice",
+			"name": share["reference_docname"],
+			"format": POS_INVOICE_PRINT_FORMAT_NAME,
+			"key": key,
+			"no_letterhead": 1,
+		}
+	)
