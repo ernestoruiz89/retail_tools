@@ -1,5 +1,6 @@
 """Tests for Retail Tools Settings, POS QR helper, and editable POS Invoice Print Format."""
 
+import importlib
 import json
 import sys
 import types
@@ -100,6 +101,7 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertNotIn("frappe.utils.get_fullname", POS_INVOICE_PRINT_FORMAT_HTML)
 		self.assertIn("rt-pos-qr-img", POS_INVOICE_PRINT_FORMAT_CSS)
 		self.assertIn("size: 80mm auto;", POS_INVOICE_PRINT_FORMAT_CSS)
+		self.assertIn(".rt-pos-ticket {\n\tfont-family: 'Courier New', Courier, monospace;\n\tfont-size: 12px;", POS_INVOICE_PRINT_FORMAT_CSS)
 
 		self.assertEqual(POS_INVOICE_50MM_PRINT_FORMAT_NAME, "Factura POS con QR 50mm")
 		self.assertIn("get_pos_qr_context()", POS_INVOICE_50MM_PRINT_FORMAT_HTML)
@@ -159,7 +161,7 @@ class PosQrPrintFormatTest(unittest.TestCase):
 			},
 		):
 			sys.modules.pop("retail_tools.setup", None)
-			from retail_tools import setup
+			setup = importlib.import_module("retail_tools.setup")
 
 			# First run creates all 3 editable (standard='No') Print Formats (80mm, 50mm, 50mm Negrita)
 			setup.setup_pos_invoice_print_format()
@@ -175,10 +177,66 @@ class PosQrPrintFormatTest(unittest.TestCase):
 				self.assertEqual(payload["standard"], "No")
 				self.assertEqual(payload["custom_format"], 1)
 				existing_formats.add(payload["name"])
+			self.assertEqual(inserted[0][0]["font_size"], 12)
 
 			# Second run does NOT overwrite user edits
 			setup.setup_pos_invoice_print_format()
 			self.assertEqual(len(inserted), 3)
+
+	def test_existing_80mm_font_upgrade_keeps_other_css_edits_and_is_idempotent(self):
+		fake_frappe = types.ModuleType("frappe")
+		fake_custom_field = types.ModuleType("frappe.custom.doctype.custom_field.custom_field")
+		fake_custom_field.create_custom_fields = lambda *args, **kwargs: None
+		fake_utils = types.ModuleType("frappe.utils")
+		fake_utils.cint = int
+
+		class FakePrintFormat:
+			doc_type = "POS Invoice"
+			css = (
+				".custom.rt-pos-ticket { font-size: 11px; }\n"
+				".rt-pos-ticket { font-size: 11px; color: red; }\n"
+				".rt-pos-items { font-size: 10px; }"
+			)
+			font_size = 11
+			saves = 0
+
+			def save(self, ignore_permissions=False):
+				self.saves += 1
+				self.saved_with_ignore_permissions = ignore_permissions
+
+		print_format = FakePrintFormat()
+		fake_frappe.db = types.SimpleNamespace(exists=lambda dt, name: dt == "Print Format")
+		fake_frappe.get_doc = mock.Mock(return_value=print_format)
+
+		with mock.patch.dict(
+			sys.modules,
+			{
+				"frappe": fake_frappe,
+				"frappe.custom": types.ModuleType("frappe.custom"),
+				"frappe.custom.doctype": types.ModuleType("frappe.custom.doctype"),
+				"frappe.custom.doctype.custom_field": types.ModuleType("frappe.custom.doctype.custom_field"),
+				"frappe.custom.doctype.custom_field.custom_field": fake_custom_field,
+				"frappe.utils": fake_utils,
+			},
+		):
+			sys.modules.pop("retail_tools.setup", None)
+			setup = importlib.import_module("retail_tools.setup")
+
+			setup.enlarge_existing_80mm_receipt_fonts()
+			self.assertIn(".custom.rt-pos-ticket { font-size: 11px; }", print_format.css)
+			self.assertIn(".rt-pos-ticket { font-size: 12px; color: red; }", print_format.css)
+			self.assertIn(".rt-pos-items { font-size: 11px; }", print_format.css)
+			self.assertEqual(print_format.font_size, 12)
+			self.assertEqual(print_format.saves, 1)
+			self.assertTrue(print_format.saved_with_ignore_permissions)
+			fake_frappe.get_doc.assert_called_once_with("Print Format", "Factura POS con QR")
+
+			setup.enlarge_existing_80mm_receipt_fonts()
+			self.assertEqual(print_format.saves, 1)
+
+	def test_existing_font_upgrade_is_registered_as_one_time_patch(self):
+		patches = (APP / "patches.txt").read_text(encoding="utf-8")
+		self.assertIn("retail_tools.retail_tools.patches.enlarge_pos_80mm_fonts_v1", patches)
 
 
 if __name__ == "__main__":

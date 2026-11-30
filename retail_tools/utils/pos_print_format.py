@@ -1,7 +1,39 @@
 # Copyright (c) 2026, Ernesto Ruiz and contributors
 # For license information, please see license.txt
 
+import re
+
 POS_INVOICE_PRINT_FORMAT_NAME = "Factura POS con QR"
+
+POS_INVOICE_80MM_FONT_SIZES = (
+	(".rt-pos-ticket", 11, 12),
+	(".rt-pos-company", 14, 15),
+	(".rt-pos-company-info", 10, 11),
+	(".rt-pos-title", 13, 14),
+	(".rt-pos-meta", 10, 11),
+	(".rt-pos-items", 10, 11),
+	(".rt-pos-item-sub", 9, 10),
+	(".rt-pos-row", 11, 12),
+	(".rt-pos-row.grand-total", 13, 14),
+	(".rt-pos-section-title", 10, 11),
+	(".rt-pos-qr-label", 11, 12),
+	(".rt-pos-qr-handle", 10, 11),
+	(".rt-pos-footer", 10, 11),
+)
+
+
+def enlarge_80mm_receipt_fonts(css: str) -> str:
+	"""Raise only the original 80 mm font sizes, leaving site CSS edits intact."""
+	for selector, old_size, new_size in POS_INVOICE_80MM_FONT_SIZES:
+		pattern = rf"(^[ \t]*{re.escape(selector)}\s*\{{[^{{}}]*?\bfont-size:\s*){old_size}px(\s*;)"
+		css = re.sub(
+			pattern,
+			lambda match: f"{match.group(1)}{new_size}px{match.group(2)}",
+			css,
+			count=1,
+			flags=re.MULTILINE,
+		)
+	return css
 
 POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	size: 80mm auto;
@@ -19,7 +51,7 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 }
 .rt-pos-ticket {
 	font-family: 'Courier New', Courier, monospace;
-	font-size: 11px;
+	font-size: 12px;
 	width: 100%;
 	margin: 0;
 	padding: 0;
@@ -36,23 +68,23 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	margin-bottom: 8px;
 }
 .rt-pos-company {
-	font-size: 14px;
+	font-size: 15px;
 	font-weight: bold;
 	text-transform: uppercase;
 	margin-bottom: 3px;
 }
 .rt-pos-company-info {
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.35;
 }
 .rt-pos-title {
-	font-size: 13px;
+	font-size: 14px;
 	font-weight: bold;
 	letter-spacing: 1px;
 	margin: 6px 0 4px;
 }
 .rt-pos-meta {
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.4;
 	text-align: left;
 	margin-top: 6px;
@@ -60,7 +92,7 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 .rt-pos-items {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 10px;
+	font-size: 11px;
 	margin-bottom: 8px;
 }
 .rt-pos-items th {
@@ -79,7 +111,7 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	white-space: nowrap;
 }
 .rt-pos-item-sub {
-	font-size: 9px;
+	font-size: 10px;
 	color: #333;
 }
 .rt-pos-totals {
@@ -91,10 +123,10 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	display: flex;
 	justify-content: space-between;
 	margin: 2px 0;
-	font-size: 11px;
+	font-size: 12px;
 }
 .rt-pos-row.grand-total {
-	font-size: 13px;
+	font-size: 14px;
 	font-weight: bold;
 	border-top: 1px solid #000;
 	margin-top: 5px;
@@ -111,7 +143,7 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	padding-top: 6px;
 }
 .rt-pos-section-title {
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: bold;
 	text-transform: uppercase;
 	text-align: center;
@@ -131,18 +163,18 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	image-rendering: pixelated;
 }
 .rt-pos-qr-label {
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: bold;
 	margin-top: 4px;
 }
 .rt-pos-qr-handle {
-	font-size: 10px;
+	font-size: 11px;
 	margin-top: 2px;
 }
 .rt-pos-footer {
 	text-align: center;
 	margin-top: 10px;
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.4;
 }
 @media print {
@@ -978,7 +1010,7 @@ POS_INVOICE_50MM_BOLD_PRINT_FORMAT_HTML = """{% set rt = get_pos_qr_context() %}
 """
 
 POS_INVOICE_PRINT_FORMATS = (
-	(POS_INVOICE_PRINT_FORMAT_NAME, POS_INVOICE_PRINT_FORMAT_HTML, POS_INVOICE_PRINT_FORMAT_CSS, 11),
+	(POS_INVOICE_PRINT_FORMAT_NAME, POS_INVOICE_PRINT_FORMAT_HTML, POS_INVOICE_PRINT_FORMAT_CSS, 12),
 	(POS_INVOICE_50MM_PRINT_FORMAT_NAME, POS_INVOICE_50MM_PRINT_FORMAT_HTML, POS_INVOICE_50MM_PRINT_FORMAT_CSS, 9),
 	(
 		POS_INVOICE_50MM_BOLD_PRINT_FORMAT_NAME,

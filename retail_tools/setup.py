@@ -437,8 +437,8 @@ def after_migrate():
 def setup_pos_invoice_print_format():
 	"""Create editable POS Invoice Print Formats (80mm and 50mm) with QR if they do not exist yet.
 
-	Created as custom (standard='No') non-default Print Formats so store administrators can freely
-	edit HTML and CSS from ERPNext without affecting existing production sites or losing edits on migrate.
+	Created as custom (standard='No') non-default Print Formats so store administrators can edit
+	HTML and CSS from ERPNext. Existing formats are not replaced wholesale on migrate.
 	"""
 	from retail_tools.utils.pos_print_format import POS_INVOICE_PRINT_FORMATS
 
@@ -469,6 +469,28 @@ def setup_pos_invoice_print_format():
 				"disabled": 0,
 			}
 		).insert(ignore_permissions=True)
+
+
+def enlarge_existing_80mm_receipt_fonts():
+	"""Apply the font increase to existing 80 mm formats without replacing other edits."""
+	from retail_tools.utils.pos_print_format import POS_INVOICE_PRINT_FORMAT_NAME, enlarge_80mm_receipt_fonts
+
+	if not frappe.db.exists("Print Format", POS_INVOICE_PRINT_FORMAT_NAME):
+		return
+
+	print_format = frappe.get_doc("Print Format", POS_INVOICE_PRINT_FORMAT_NAME)
+	if print_format.doc_type != "POS Invoice":
+		return
+
+	current_css = print_format.css or ""
+	updated_css = enlarge_80mm_receipt_fonts(current_css)
+	if updated_css == current_css:
+		return
+
+	print_format.css = updated_css
+	if cint(print_format.font_size) == 11:
+		print_format.font_size = 12
+	print_format.save(ignore_permissions=True)
 
 
 def sync_pages_and_workspace():
