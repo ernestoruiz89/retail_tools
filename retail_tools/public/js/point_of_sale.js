@@ -54,12 +54,32 @@
 		.rt-pos-hide-email-receipt .past-order-summary .summary-btns .email-btn {
 			display: none !important;
 		}
+		.point-of-sale-app .past-order-summary .invoice-summary-wrapper {
+			overflow: hidden;
+		}
+		.point-of-sale-app .past-order-summary .invoice-summary-wrapper .abs-container {
+			overflow-y: auto;
+			overflow-x: hidden;
+		}
+		.point-of-sale-app .past-order-summary .invoice-summary-wrapper .abs-container .items-container {
+			min-height: 0;
+			flex: 0 1 auto;
+			overflow-y: auto;
+		}
+		.point-of-sale-app .past-order-summary .invoice-summary-wrapper .abs-container > :not(.items-container) {
+			flex-shrink: 0;
+		}
 		.past-order-summary .summary-btns.rt-whatsapp-enabled {
 			flex-wrap: wrap;
-			row-gap: 8px;
+			gap: 8px;
+		}
+		.past-order-summary .summary-btns.rt-whatsapp-enabled > .summary-btn {
+			flex: 1 1 auto !important;
+			margin: 0 !important;
+			white-space: nowrap;
+			font-size: var(--text-md);
 		}
 		.past-order-summary .summary-btns .rt-whatsapp-btn {
-			flex: 0 0 calc(100% - 16px);
 			background-color: #25d366;
 			color: #fff;
 			font-weight: 600;
@@ -99,7 +119,8 @@
 					const share_button = document.createElement("button");
 					share_button.type = "button";
 					share_button.className = "summary-btn btn btn-default rt-whatsapp-btn";
-					share_button.textContent = __("Enviar por WhatsApp");
+					share_button.textContent = __("WhatsApp");
+					share_button.title = __("Enviar factura por WhatsApp");
 					buttons.appendChild(share_button);
 				}
 				buttons.classList.add("rt-whatsapp-enabled");
