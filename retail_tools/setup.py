@@ -68,6 +68,9 @@ ROLE_PERMISSIONS_MATRIX: dict[str, dict[str, dict[str, int]]] = {
 		"Address": {"read": 1, "write": 1, "create": 1},
 		"Contact": {"read": 1, "write": 1, "create": 1},
 		"Company": {"read": 1},
+		"Stock Settings": {"read": 1},
+		"Loyalty Program": {"read": 1},
+		"Loyalty Point Entry": {"read": 1, "report": 1},
 	},
 	# 2. Responsable de tienda (Stock User, Purchase User y POS Manager):
 	# - Crear, Devolución, imprimir Facturación POS
@@ -171,6 +174,9 @@ ROLE_PERMISSIONS_MATRIX: dict[str, dict[str, dict[str, int]]] = {
 		"Data Import": {"read": 1, "write": 1, "create": 1, "submit": 1, "report": 1},
 		"File": {"read": 1, "write": 1, "create": 1},
 		"Company": {"read": 1, "report": 1},
+		"Stock Settings": {"read": 1},
+		"Loyalty Program": {"read": 1, "write": 1, "create": 1, "report": 1},
+		"Loyalty Point Entry": {"read": 1, "report": 1, "export": 1},
 	},
 	# 3. Contador:
 	# - Gestionar la contabilidad
@@ -234,10 +240,13 @@ ROLE_PERMISSIONS_MATRIX: dict[str, dict[str, dict[str, int]]] = {
 		"Warehouse": {"read": 1, "report": 1},
 		"File": {"read": 1, "write": 1, "create": 1},
 		"Company": {"read": 1, "report": 1},
+		"Stock Settings": {"read": 1},
 		"Asset": {
 			"read": 1, "write": 1, "create": 1, "delete": 1, "submit": 1, "cancel": 1, "amend": 1,
 			"import": 1, "export": 1, "print": 1, "email": 1, "report": 1,
 		},
+		"Loyalty Program": {"read": 1, "report": 1},
+		"Loyalty Point Entry": {"read": 1, "report": 1, "export": 1},
 	},
 	# 4. Socio/ReportViewer:
 	# - Read only visualizar imprimir reportes de venta, catálogos, financieros
@@ -279,6 +288,9 @@ ROLE_PERMISSIONS_MATRIX: dict[str, dict[str, dict[str, int]]] = {
 			"Fiscal Year",
 			"Currency",
 			"Company",
+			"Loyalty Program",
+			"Loyalty Point Entry",
+			"Stock Settings",
 		)
 	},
 	# 5. Administrador de sistema:
@@ -348,6 +360,8 @@ ROLE_PERMISSIONS_MATRIX: dict[str, dict[str, dict[str, int]]] = {
 			"Buying Settings",
 			"Accounts Settings",
 			"Asset",
+			"Loyalty Program",
+			"Loyalty Point Entry",
 		)
 	},
 }
