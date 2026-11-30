@@ -9,7 +9,10 @@
   "qr_subtitle",
   "column_break_pos_qr",
   "qr_label",
-  "pos_footer_message"
+  "pos_footer_message",
+  "pos_receipt_buttons_section",
+  "hide_pos_email_receipt",
+  "enable_pos_whatsapp_link"
  ],
  "fields": [
   {
@@ -47,6 +50,25 @@
    "fieldname": "pos_footer_message",
    "fieldtype": "Small Text",
    "label": "Mensaje pie de ticket"
+  },
+  {
+   "fieldname": "pos_receipt_buttons_section",
+   "fieldtype": "Section Break",
+   "label": "Opciones de envío en POS"
+  },
+  {
+   "default": "0",
+   "description": "Oculta el botón Recibo de Email en el resumen de la factura del Punto de Venta.",
+   "fieldname": "hide_pos_email_receipt",
+   "fieldtype": "Check",
+   "label": "Ocultar botón Recibo de Email en POS"
+  },
+  {
+   "default": "1",
+   "description": "Muestra el botón Enviar por WhatsApp para compartir enlaces temporales de la factura y su PDF.",
+   "fieldname": "enable_pos_whatsapp_link",
+   "fieldtype": "Check",
+   "label": "Mostrar botón para enviar link por WhatsApp"
   }
  ],
  "issingle": 1,

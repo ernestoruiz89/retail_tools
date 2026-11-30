@@ -29,7 +29,14 @@ class FakeInvoice:
 		return "secret-token"
 
 
-def load_module(invoice, *, user="cashier@example.com", profile_format="Factura POS con QR"):
+def load_module(
+	invoice,
+	*,
+	user="cashier@example.com",
+	profile_format="Factura POS con QR",
+	whatsapp_enabled=None,
+	hide_email_receipt=None,
+):
 	fake_frappe = types.ModuleType("frappe")
 	fake_utils = types.ModuleType("frappe.utils")
 	fake_frappe.PermissionError = PermissionError
@@ -48,7 +55,13 @@ def load_module(invoice, *, user="cashier@example.com", profile_format="Factura 
 		}
 		return values.get((doctype, name, field))
 
-	fake_frappe.db = types.SimpleNamespace(get_value=get_value)
+	def get_single_value(doctype, field):
+		return {
+			"enable_pos_whatsapp_link": whatsapp_enabled,
+			"hide_pos_email_receipt": hide_email_receipt,
+		}.get(field)
+
+	fake_frappe.db = types.SimpleNamespace(get_value=get_value, get_single_value=get_single_value)
 	fake_utils.cint = int
 	fake_utils.today = lambda: "2026-11-30"
 	fake_utils.add_days = lambda date, days: "2026-12-30" if (date, days) == ("2026-11-30", 30) else None
@@ -62,6 +75,19 @@ def load_module(invoice, *, user="cashier@example.com", profile_format="Factura 
 
 
 class PosInvoiceShareTest(unittest.TestCase):
+	def test_receipt_options_default_to_current_buttons_and_follow_settings(self):
+		module, _, _ = load_module(FakeInvoice())
+		self.assertEqual(
+			module.get_pos_receipt_options(),
+			{"hide_email_receipt": False, "enable_whatsapp_link": True},
+		)
+
+		module, _, _ = load_module(FakeInvoice(), hide_email_receipt="1", whatsapp_enabled="0")
+		self.assertEqual(
+			module.get_pos_receipt_options(),
+			{"hide_email_receipt": True, "enable_whatsapp_link": False},
+		)
+
 	def test_share_links_use_the_same_expiring_key_and_profile_format(self):
 		invoice = FakeInvoice()
 		module, frappe, utils = load_module(invoice)
@@ -96,6 +122,8 @@ class PosInvoiceShareTest(unittest.TestCase):
 		module, frappe, _ = load_module(invoice, user="Guest")
 		with self.assertRaises(PermissionError):
 			module.get_pos_invoice_share(invoice.name)
+		with self.assertRaises(PermissionError):
+			module.get_pos_receipt_options()
 		frappe.get_doc.assert_not_called()
 
 		invoice = FakeInvoice(docstatus=0)
@@ -111,6 +139,14 @@ class PosInvoiceShareTest(unittest.TestCase):
 		with self.assertRaises(PermissionError):
 			module.get_pos_invoice_share(invoice.name)
 		invoice.check_permission.assert_called_once_with("print")
+		self.assertIsNone(invoice.key_expiry)
+
+	def test_disabled_whatsapp_option_blocks_link_creation(self):
+		invoice = FakeInvoice()
+		module, frappe, _ = load_module(invoice, whatsapp_enabled="0")
+		with self.assertRaises(ValueError):
+			module.get_pos_invoice_share(invoice.name)
+		frappe.get_doc.assert_not_called()
 		self.assertIsNone(invoice.key_expiry)
 
 	def test_unrelated_print_format_falls_back_to_standard(self):

@@ -56,6 +56,9 @@
 		.rt-pos-hide-manual-discount .numpad-section [data-button-value="discount_percentage"] {
 			visibility: hidden;
 		}
+		.rt-pos-hide-email-receipt .past-order-summary .summary-btns .email-btn {
+			display: none !important;
+		}
 		.past-order-summary .summary-btns.rt-whatsapp-enabled {
 			flex-wrap: wrap;
 			row-gap: 8px;
@@ -72,17 +75,25 @@
 		const result = on_page_load.apply(this, arguments);
 		const main = wrapper.querySelector(".layout-main-section");
 		if (main) {
+			const receipt_options = { hide_email_receipt: false, enable_whatsapp_link: false };
 			const sync_discount_visibility = () => {
 				main.classList.toggle(
 					"rt-pos-hide-manual-discount",
 					Number(wrapper.pos?.settings?.allow_discount_change) !== 1
 				);
 			};
+			const sync_email_visibility = () => {
+				main.classList.toggle("rt-pos-hide-email-receipt", receipt_options.hide_email_receipt);
+			};
 			const sync_whatsapp_button = () => {
 				const buttons = main.querySelector(".past-order-summary .summary-btns");
 				if (!buttons) return;
 				const doc = wrapper.pos?.order_summary?.doc;
-				const can_share = doc?.doctype === "POS Invoice" && Number(doc.docstatus) === 1 && buttons.children.length;
+				const can_share =
+					receipt_options.enable_whatsapp_link &&
+					doc?.doctype === "POS Invoice" &&
+					Number(doc.docstatus) === 1 &&
+					buttons.children.length > 0;
 				const button = buttons.querySelector(".rt-whatsapp-btn");
 				if (!can_share) {
 					button?.remove();
@@ -104,6 +115,7 @@
 				sync_whatsapp_button();
 			}).observe(main, { childList: true, subtree: true });
 			$(main).on("click", ".rt-whatsapp-btn", () => {
+				if (!receipt_options.enable_whatsapp_link) return;
 				const invoice_name = wrapper.pos?.order_summary?.doc?.name;
 				if (!invoice_name) return;
 				frappe.call({
@@ -116,7 +128,18 @@
 					},
 				});
 			});
+			frappe.xcall("retail_tools.utils.pos_invoice_share.get_pos_receipt_options")
+				.then((settings) => {
+					receipt_options.hide_email_receipt = Boolean(settings.hide_email_receipt);
+					receipt_options.enable_whatsapp_link = Boolean(settings.enable_whatsapp_link);
+					sync_email_visibility();
+					sync_whatsapp_button();
+				})
+				.catch(() => {
+					// Keep the email button visible and WhatsApp hidden if settings cannot be read.
+				});
 			sync_discount_visibility();
+			sync_email_visibility();
 			sync_whatsapp_button();
 		}
 		return result;

@@ -39,7 +39,13 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertEqual(doc["name"], "Retail Tools Settings")
 		self.assertEqual(doc["issingle"], 1)
 		fieldnames = {f["fieldname"] for f in doc["fields"]}
-		self.assertTrue({"qr_url", "qr_subtitle", "qr_label", "pos_footer_message"}.issubset(fieldnames))
+		self.assertTrue({
+			"qr_url", "qr_subtitle", "qr_label", "pos_footer_message",
+			"hide_pos_email_receipt", "enable_pos_whatsapp_link",
+		}.issubset(fieldnames))
+		fields = {field["fieldname"]: field for field in doc["fields"]}
+		self.assertEqual(fields["hide_pos_email_receipt"]["default"], "0")
+		self.assertEqual(fields["enable_pos_whatsapp_link"]["default"], "1")
 		roles = {p["role"] for p in doc["permissions"]}
 		self.assertIn("System Manager", roles)
 		self.assertIn("RT Cajero", roles)

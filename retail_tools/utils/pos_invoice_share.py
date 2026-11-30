@@ -19,11 +19,29 @@ def _pos_print_format(invoice) -> str:
 	return "Standard"
 
 
+def _setting_enabled(fieldname: str, default: bool = False) -> bool:
+	value = frappe.db.get_single_value("Retail Tools Settings", fieldname)
+	return default if value in (None, "") else bool(cint(value))
+
+
+@frappe.whitelist()
+def get_pos_receipt_options() -> dict[str, bool]:
+	"""Expose only the POS button options to signed-in cashiers."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Debe iniciar sesión para consultar las opciones del Punto de Venta."), frappe.PermissionError)
+	return {
+		"hide_email_receipt": _setting_enabled("hide_pos_email_receipt"),
+		"enable_whatsapp_link": _setting_enabled("enable_pos_whatsapp_link", default=True),
+	}
+
+
 @frappe.whitelist()
 def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
 	"""Issue one Frappe Document Share Key for both public receipt URLs."""
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Debe iniciar sesión para compartir una factura POS."), frappe.PermissionError)
+	if not _setting_enabled("enable_pos_whatsapp_link", default=True):
+		frappe.throw(_("El envío de enlaces por WhatsApp está desactivado en Retail Tools Settings."))
 
 	invoice = frappe.get_doc("POS Invoice", invoice_name)
 	invoice.check_permission("print")
