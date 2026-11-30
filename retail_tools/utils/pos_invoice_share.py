@@ -9,14 +9,13 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, get_url, today
 
+from retail_tools.utils.pos_print_format import POS_INVOICE_PRINT_FORMAT_NAME
 
-def _pos_print_format(invoice) -> str:
-	profile_format = (
-		frappe.db.get_value("POS Profile", invoice.pos_profile, "print_format") if invoice.pos_profile else None
-	)
-	if profile_format and frappe.db.get_value("Print Format", profile_format, "doc_type") == "POS Invoice":
-		return profile_format
-	return "Standard"
+
+def _pos_print_format_80mm() -> str:
+	if frappe.db.get_value("Print Format", POS_INVOICE_PRINT_FORMAT_NAME, "doc_type") != "POS Invoice":
+		frappe.throw(_("El formato de factura POS de 80 mm no está disponible."))
+	return POS_INVOICE_PRINT_FORMAT_NAME
 
 
 def _setting_enabled(fieldname: str, default: bool = False) -> bool:
@@ -48,10 +47,10 @@ def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
 	if invoice.docstatus != 1:
 		frappe.throw(_("Solo se pueden compartir facturas POS enviadas."))
 
+	print_format = _pos_print_format_80mm()
 	expiry_days = max(1, cint(frappe.get_system_settings("document_share_key_expiry")) or 90)
 	expires_on = add_days(today(), expiry_days)
 	key = invoice.get_document_share_key(expires_on=expires_on)
-	print_format = _pos_print_format(invoice)
 	base_url = get_url(allow_header_override=False).rstrip("/")
 	common = {"doctype": "POS Invoice", "name": invoice.name, "format": print_format, "key": key}
 	invoice_url = f"{base_url}/printview?{urlencode(common)}"

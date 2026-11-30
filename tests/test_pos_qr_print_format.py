@@ -99,6 +99,7 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertIn("Saldo disponible:", POS_INVOICE_PRINT_FORMAT_HTML)
 		self.assertNotIn("frappe.utils.get_fullname", POS_INVOICE_PRINT_FORMAT_HTML)
 		self.assertIn("rt-pos-qr-img", POS_INVOICE_PRINT_FORMAT_CSS)
+		self.assertIn("size: 80mm auto;", POS_INVOICE_PRINT_FORMAT_CSS)
 
 		self.assertEqual(POS_INVOICE_50MM_PRINT_FORMAT_NAME, "Factura POS con QR 50mm")
 		self.assertIn("get_pos_qr_context()", POS_INVOICE_50MM_PRINT_FORMAT_HTML)

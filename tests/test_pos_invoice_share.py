@@ -33,7 +33,8 @@ def load_module(
 	invoice,
 	*,
 	user="cashier@example.com",
-	profile_format="Factura POS con QR",
+	profile_format="Factura POS con QR 50mm",
+	print_format_available=True,
 	whatsapp_enabled=None,
 	hide_email_receipt=None,
 ):
@@ -50,7 +51,9 @@ def load_module(
 	def get_value(doctype, name, field):
 		values = {
 			("POS Profile", "Caja", "print_format"): profile_format,
-			("Print Format", "Factura POS con QR", "doc_type"): "POS Invoice",
+			("Print Format", "Factura POS con QR", "doc_type"): (
+				"POS Invoice" if print_format_available else None
+			),
 			("Customer", "Cliente Genérico", "mobile_no"): "+505 8888-8888",
 		}
 		return values.get((doctype, name, field))
@@ -88,7 +91,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 			{"hide_email_receipt": True, "enable_whatsapp_link": False},
 		)
 
-	def test_share_link_uses_an_expiring_key_and_profile_format(self):
+	def test_share_link_uses_80mm_format_even_when_profile_selects_50mm(self):
 		invoice = FakeInvoice()
 		module, frappe, utils = load_module(invoice)
 		share = module.get_pos_invoice_share(invoice.name)
@@ -147,11 +150,12 @@ class PosInvoiceShareTest(unittest.TestCase):
 		frappe.get_doc.assert_not_called()
 		self.assertIsNone(invoice.key_expiry)
 
-	def test_unrelated_print_format_falls_back_to_standard(self):
+	def test_missing_80mm_format_blocks_share_before_creating_key(self):
 		invoice = FakeInvoice()
-		module, _, _ = load_module(invoice, profile_format="Sales Invoice Format")
-		share = module.get_pos_invoice_share(invoice.name)
-		self.assertEqual(parse_qs(urlparse(share["invoice_url"]).query)["format"], ["Standard"])
+		module, _, _ = load_module(invoice, print_format_available=False)
+		with self.assertRaises(ValueError):
+			module.get_pos_invoice_share(invoice.name)
+		self.assertIsNone(invoice.key_expiry)
 
 
 if __name__ == "__main__":
