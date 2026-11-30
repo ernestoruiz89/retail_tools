@@ -1,9 +1,52 @@
-/* global frappe */
+/* global frappe, __, $ */
 
 (() => {
 	const page = frappe.pages["point-of-sale"];
 	const on_page_load = page?.on_page_load;
 	if (!on_page_load || on_page_load.rt_discount_visibility) return;
+
+	function show_whatsapp_dialog(share) {
+		const escaped_name = frappe.utils.escape_html(share.invoice_name);
+		const escaped_invoice_url = frappe.utils.escape_html(share.invoice_url);
+		const escaped_pdf_url = frappe.utils.escape_html(share.pdf_url);
+		const escaped_expiry = frappe.utils.escape_html(share.expires_on);
+		const dialog = new frappe.ui.Dialog({
+			title: __("Enviar factura por WhatsApp"),
+			fields: [
+				{
+					fieldname: "phone",
+					fieldtype: "Data",
+					label: __("Número con código de país (opcional)"),
+					default: share.phone || "",
+					description: __("Si se deja vacío, WhatsApp permitirá elegir el contacto."),
+				},
+				{
+					fieldname: "share_links",
+					fieldtype: "HTML",
+					options: `<p>${__("El mensaje incluirá enlaces seguros para ver la factura y descargar su PDF.")}</p>
+						<p><strong>${escaped_name}</strong><br>
+						<a href="${escaped_invoice_url}" target="_blank" rel="noopener noreferrer">${__("Ver factura")}</a> ·
+						<a href="${escaped_pdf_url}" target="_blank" rel="noopener noreferrer">${__("Descargar PDF")}</a></p>
+						<p class="text-muted">${__("Enlaces válidos hasta")}: ${escaped_expiry}</p>`,
+				},
+			],
+			primary_action_label: __("Abrir WhatsApp"),
+			primary_action(values) {
+				const phone = (values.phone || "").trim();
+				const digits = phone.replace(/\D/g, "");
+				if (phone && (!/^\+?[\d\s().-]+$/.test(phone) || !/^[1-9]\d{7,14}$/.test(digits))) {
+					frappe.msgprint(__("Ingrese un número internacional válido, con código de país y sin ceros iniciales."));
+					return;
+				}
+
+				const message = `${__("Factura POS")} ${share.invoice_name}\n${__("Ver factura")}: ${share.invoice_url}\n${__("Descargar PDF")}: ${share.pdf_url}\n${__("Enlaces válidos hasta")}: ${share.expires_on}`;
+				const url = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+				window.open(url, "_blank", "noopener,noreferrer");
+				dialog.hide();
+			},
+		});
+		dialog.show();
+	}
 
 	frappe.dom.set_style(`
 		.rt-pos-hide-manual-discount .cart-totals-section .add-discount-wrapper,
@@ -12,6 +55,16 @@
 		}
 		.rt-pos-hide-manual-discount .numpad-section [data-button-value="discount_percentage"] {
 			visibility: hidden;
+		}
+		.past-order-summary .summary-btns.rt-whatsapp-enabled {
+			flex-wrap: wrap;
+			row-gap: 8px;
+		}
+		.past-order-summary .summary-btns .rt-whatsapp-btn {
+			flex: 0 0 calc(100% - 16px);
+			background-color: #25d366;
+			color: #fff;
+			font-weight: 600;
 		}
 	`, "rt-pos-manual-discount");
 
@@ -25,9 +78,46 @@
 					Number(wrapper.pos?.settings?.allow_discount_change) !== 1
 				);
 			};
+			const sync_whatsapp_button = () => {
+				const buttons = main.querySelector(".past-order-summary .summary-btns");
+				if (!buttons) return;
+				const doc = wrapper.pos?.order_summary?.doc;
+				const can_share = doc?.doctype === "POS Invoice" && Number(doc.docstatus) === 1 && buttons.children.length;
+				const button = buttons.querySelector(".rt-whatsapp-btn");
+				if (!can_share) {
+					button?.remove();
+					buttons.classList.remove("rt-whatsapp-enabled");
+					return;
+				}
+				if (!button) {
+					const share_button = document.createElement("button");
+					share_button.type = "button";
+					share_button.className = "summary-btn btn btn-default rt-whatsapp-btn";
+					share_button.textContent = __("Enviar por WhatsApp");
+					buttons.appendChild(share_button);
+				}
+				buttons.classList.add("rt-whatsapp-enabled");
+			};
 			// ERPNext mounts a new POS after loading the active profile, including on register changes.
-			new MutationObserver(sync_discount_visibility).observe(main, { childList: true });
+			new MutationObserver(() => {
+				sync_discount_visibility();
+				sync_whatsapp_button();
+			}).observe(main, { childList: true, subtree: true });
+			$(main).on("click", ".rt-whatsapp-btn", () => {
+				const invoice_name = wrapper.pos?.order_summary?.doc?.name;
+				if (!invoice_name) return;
+				frappe.call({
+					method: "retail_tools.utils.pos_invoice_share.get_pos_invoice_share",
+					args: { invoice_name },
+					freeze: true,
+					freeze_message: __("Preparando enlaces de la factura..."),
+					callback(r) {
+						if (r.message) show_whatsapp_dialog(r.message);
+					},
+				});
+			});
 			sync_discount_visibility();
+			sync_whatsapp_button();
 		}
 		return result;
 	};
