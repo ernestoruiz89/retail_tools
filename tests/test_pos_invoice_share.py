@@ -113,6 +113,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 				"name": [invoice.name],
 				"format": ["Factura POS con QR"],
 				"key": ["secret-token"],
+				"no_letterhead": ["1"],
 			},
 		)
 		utils.get_url.assert_called_once_with(allow_header_override=False)

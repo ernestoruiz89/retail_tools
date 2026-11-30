@@ -52,7 +52,13 @@ def get_pos_invoice_share(invoice_name: str) -> dict[str, str]:
 	expires_on = add_days(today(), expiry_days)
 	key = invoice.get_document_share_key(expires_on=expires_on)
 	base_url = get_url(allow_header_override=False).rstrip("/")
-	common = {"doctype": "POS Invoice", "name": invoice.name, "format": print_format, "key": key}
+	common = {
+		"doctype": "POS Invoice",
+		"name": invoice.name,
+		"format": print_format,
+		"key": key,
+		"no_letterhead": 1,
+	}
 	invoice_url = f"{base_url}/printview?{urlencode(common)}"
 	phone = frappe.db.get_value("Customer", invoice.customer, "mobile_no") if invoice.customer else None
 
