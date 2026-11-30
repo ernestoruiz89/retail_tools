@@ -102,6 +102,11 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertIn("rt-pos-qr-img", POS_INVOICE_PRINT_FORMAT_CSS)
 		self.assertIn("size: 80mm auto;", POS_INVOICE_PRINT_FORMAT_CSS)
 		self.assertIn(".rt-pos-ticket {\n\tfont-family: 'Courier New', Courier, monospace;\n\tfont-size: 12px;", POS_INVOICE_PRINT_FORMAT_CSS)
+		self.assertIn('<div class="rt-pos-item-name">{{ item.item_name }}</div>', POS_INVOICE_PRINT_FORMAT_HTML)
+		self.assertIn('class="rt-pos-item-calc"', POS_INVOICE_PRINT_FORMAT_HTML)
+		self.assertIn('x {{ item.get_formatted("rate") }}', POS_INVOICE_PRINT_FORMAT_HTML)
+		self.assertNotIn('<table class="rt-pos-items">', POS_INVOICE_PRINT_FORMAT_HTML)
+		self.assertIn(".rt-pos-item-calc {", POS_INVOICE_PRINT_FORMAT_CSS)
 
 		self.assertEqual(POS_INVOICE_50MM_PRINT_FORMAT_NAME, "Factura POS con QR 50mm")
 		self.assertIn("get_pos_qr_context()", POS_INVOICE_50MM_PRINT_FORMAT_HTML)
@@ -183,7 +188,9 @@ class PosQrPrintFormatTest(unittest.TestCase):
 			setup.setup_pos_invoice_print_format()
 			self.assertEqual(len(inserted), 3)
 
-	def test_existing_80mm_font_upgrade_keeps_other_css_edits_and_is_idempotent(self):
+	def test_existing_80mm_layout_upgrades_keep_other_edits_and_are_idempotent(self):
+		from retail_tools.utils.pos_print_format import POS_INVOICE_80MM_LEGACY_ITEMS_HTML
+
 		fake_frappe = types.ModuleType("frappe")
 		fake_custom_field = types.ModuleType("frappe.custom.doctype.custom_field.custom_field")
 		fake_custom_field.create_custom_fields = lambda *args, **kwargs: None
@@ -234,9 +241,26 @@ class PosQrPrintFormatTest(unittest.TestCase):
 			setup.enlarge_existing_80mm_receipt_fonts()
 			self.assertEqual(print_format.saves, 1)
 
-	def test_existing_font_upgrade_is_registered_as_one_time_patch(self):
+			print_format.html = "<header>Personalizado</header>\n" + POS_INVOICE_80MM_LEGACY_ITEMS_HTML + "\n<footer>Fin</footer>"
+			setup.compact_existing_80mm_receipt_items()
+			self.assertIn("<header>Personalizado</header>", print_format.html)
+			self.assertIn('<div class="rt-pos-item-name">{{ item.item_name }}</div>', print_format.html)
+			self.assertNotIn('<table class="rt-pos-items">', print_format.html)
+			self.assertIn("<footer>Fin</footer>", print_format.html)
+			self.assertIn(".rt-pos-item-calc {", print_format.css)
+			self.assertIn("color: red;", print_format.css)
+			self.assertEqual(print_format.saves, 2)
+
+			setup.compact_existing_80mm_receipt_items()
+			self.assertEqual(print_format.saves, 2)
+
+	def test_80mm_upgrades_are_registered_as_one_time_patches(self):
 		patches = (APP / "patches.txt").read_text(encoding="utf-8")
-		self.assertIn("retail_tools.retail_tools.patches.enlarge_pos_80mm_fonts_v1", patches)
+		font_patch = "retail_tools.retail_tools.patches.enlarge_pos_80mm_fonts_v1"
+		layout_patch = "retail_tools.retail_tools.patches.compact_pos_80mm_items_v1"
+		self.assertIn(font_patch, patches)
+		self.assertIn(layout_patch, patches)
+		self.assertLess(patches.index(font_patch), patches.index(layout_patch))
 
 
 if __name__ == "__main__":

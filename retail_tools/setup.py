@@ -493,6 +493,33 @@ def enlarge_existing_80mm_receipt_fonts():
 	print_format.save(ignore_permissions=True)
 
 
+def compact_existing_80mm_receipt_items():
+	"""Replace only the original 80 mm item table and retain the rest of the format."""
+	from retail_tools.utils.pos_print_format import (
+		POS_INVOICE_80MM_COMPACT_ITEMS_CSS,
+		POS_INVOICE_PRINT_FORMAT_NAME,
+		compact_80mm_receipt_items,
+	)
+
+	if not frappe.db.exists("Print Format", POS_INVOICE_PRINT_FORMAT_NAME):
+		return
+
+	print_format = frappe.get_doc("Print Format", POS_INVOICE_PRINT_FORMAT_NAME)
+	if print_format.doc_type != "POS Invoice":
+		return
+
+	current_html = print_format.html or ""
+	updated_html = compact_80mm_receipt_items(current_html)
+	if updated_html == current_html:
+		return
+
+	print_format.html = updated_html
+	css = print_format.css or ""
+	if ".rt-pos-item-calc" not in css:
+		print_format.css = css.rstrip() + "\n\n" + POS_INVOICE_80MM_COMPACT_ITEMS_CSS
+	print_format.save(ignore_permissions=True)
+
+
 def sync_pages_and_workspace():
 	for page_module in ("carga_compras", "store_dashboard"):
 		try:

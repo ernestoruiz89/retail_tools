@@ -35,6 +35,33 @@ def enlarge_80mm_receipt_fonts(css: str) -> str:
 		)
 	return css
 
+
+POS_INVOICE_80MM_COMPACT_ITEMS_CSS = """/* Retail Tools: compact 80mm item layout */
+.rt-pos-item {
+	padding: 4px 2px;
+	border-bottom: 1px dotted #ccc;
+}
+.rt-pos-item-name {
+	font-size: 12px;
+	font-weight: bold;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+.rt-pos-item-calc {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 2px;
+	font-size: 12px;
+}
+.rt-pos-item-calc span {
+	white-space: nowrap;
+}
+.rt-pos-item-calc span:last-child {
+	text-align: right;
+}
+"""
+
 POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 	size: 80mm auto;
 	margin: 0;
@@ -200,34 +227,10 @@ POS_INVOICE_PRINT_FORMAT_CSS = """@page {
 		padding: 0 !important;
 	}
 }
-"""
+""" + POS_INVOICE_80MM_COMPACT_ITEMS_CSS
 
-POS_INVOICE_PRINT_FORMAT_HTML = """{% set rt = get_pos_qr_context() %}
-{% set company_tax_id = frappe.db.get_value("Company", doc.company, "tax_id") %}
-<div class="rt-pos-ticket">
-  <div class="rt-pos-header">
-    <div class="rt-pos-company">{{ doc.company }}</div>
-    {% if company_tax_id %}
-    <div class="rt-pos-company-info">RUC: {{ company_tax_id }}</div>
-    {% endif %}
-    {% if doc.company_address_display %}
-    <div class="rt-pos-company-info">{{ doc.company_address_display | striptags }}</div>
-    {% endif %}
-    <div class="rt-pos-title">
-      {% if doc.is_return %}DEVOLUCIÓN POS{% else %}FACTURA POS{% endif %}
-    </div>
-    <div class="rt-pos-meta">
-      <div><strong>No.:</strong> {{ doc.name }}</div>
-      <div><strong>Fecha:</strong> {{ doc.get_formatted("posting_date") }} {{ doc.get_formatted("posting_time") or "" }}</div>
-      <div><strong>Cliente:</strong> {{ doc.customer_name or doc.customer }}</div>
-      {% if doc.pos_profile %}
-      <div><strong>Caja:</strong> {{ doc.pos_profile }}</div>
-      {% endif %}
-      <div><strong>Cajero:</strong> {{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</div>
-    </div>
-  </div>
 
-  <table class="rt-pos-items">
+POS_INVOICE_80MM_LEGACY_ITEMS_HTML = """  <table class="rt-pos-items">
     <thead>
       <tr>
         <th>Artículo</th>
@@ -257,7 +260,63 @@ POS_INVOICE_PRINT_FORMAT_HTML = """{% set rt = get_pos_qr_context() %}
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table>"""
+
+POS_INVOICE_80MM_COMPACT_ITEMS_HTML = """  <div class="rt-pos-items">
+    {% for item in doc.items %}
+    <div class="rt-pos-item">
+      <div class="rt-pos-item-name">{{ item.item_name }}</div>
+      {% set item_barcode = item.barcode or frappe.db.get_value("Item Barcode", {"parent": item.item_code}, "barcode") %}
+      {% if item_barcode %}
+      <div class="rt-pos-item-sub">{{ item_barcode }}</div>
+      {% endif %}
+      {% if item.discount_percentage %}
+      <div class="rt-pos-item-sub">Desc: {{ "%.1f"|format(item.discount_percentage) }}%</div>
+      {% endif %}
+      <div class="rt-pos-item-calc">
+        <span>{% if item.qty == item.qty | int %}{{ item.qty | int }}{% else %}{{ item.qty }}{% endif %} x {{ item.get_formatted("rate") }}</span>
+        <span>{{ item.get_formatted("amount") }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>"""
+
+
+def compact_80mm_receipt_items(html: str) -> str:
+	"""Replace the original item table while leaving customized sections unchanged."""
+	if POS_INVOICE_80MM_LEGACY_ITEMS_HTML in html:
+		return html.replace(POS_INVOICE_80MM_LEGACY_ITEMS_HTML, POS_INVOICE_80MM_COMPACT_ITEMS_HTML, 1)
+	legacy_crlf = POS_INVOICE_80MM_LEGACY_ITEMS_HTML.replace("\n", "\r\n")
+	compact_crlf = POS_INVOICE_80MM_COMPACT_ITEMS_HTML.replace("\n", "\r\n")
+	return html.replace(legacy_crlf, compact_crlf, 1)
+
+
+POS_INVOICE_PRINT_FORMAT_HTML = """{% set rt = get_pos_qr_context() %}
+{% set company_tax_id = frappe.db.get_value("Company", doc.company, "tax_id") %}
+<div class="rt-pos-ticket">
+  <div class="rt-pos-header">
+    <div class="rt-pos-company">{{ doc.company }}</div>
+    {% if company_tax_id %}
+    <div class="rt-pos-company-info">RUC: {{ company_tax_id }}</div>
+    {% endif %}
+    {% if doc.company_address_display %}
+    <div class="rt-pos-company-info">{{ doc.company_address_display | striptags }}</div>
+    {% endif %}
+    <div class="rt-pos-title">
+      {% if doc.is_return %}DEVOLUCIÓN POS{% else %}FACTURA POS{% endif %}
+    </div>
+    <div class="rt-pos-meta">
+      <div><strong>No.:</strong> {{ doc.name }}</div>
+      <div><strong>Fecha:</strong> {{ doc.get_formatted("posting_date") }} {{ doc.get_formatted("posting_time") or "" }}</div>
+      <div><strong>Cliente:</strong> {{ doc.customer_name or doc.customer }}</div>
+      {% if doc.pos_profile %}
+      <div><strong>Caja:</strong> {{ doc.pos_profile }}</div>
+      {% endif %}
+      <div><strong>Cajero:</strong> {{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</div>
+    </div>
+  </div>
+
+""" + POS_INVOICE_80MM_COMPACT_ITEMS_HTML + """
 
   <div class="rt-pos-totals">
     <div class="rt-pos-row">
