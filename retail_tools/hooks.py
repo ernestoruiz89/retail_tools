@@ -59,7 +59,7 @@ app_include_js = "/assets/retail_tools/js/retail_tools.min.js"
 # webform_include_css = {"doctype": "public/css/doctype.css"}
 
 # include js in page
-# page_js = {"page" : "public/js/file.js"}
+page_js = {"point-of-sale": "public/js/point_of_sale.js"}
 
 # include js in doctype views
 doctype_js = {"POS Invoice": "public/js/pos_invoice.js"}
