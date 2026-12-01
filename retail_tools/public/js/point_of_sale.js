@@ -5,6 +5,83 @@
 	const on_page_load = page?.on_page_load;
 	if (!on_page_load || on_page_load.rt_discount_visibility) return;
 
+	const shipping_code = "E001";
+
+	async function find_shipping_item(pos) {
+		const page_length = 40;
+		for (let start = 0; ; start += page_length) {
+			const result = await frappe.xcall("erpnext.selling.page.point_of_sale.point_of_sale.get_items", {
+				start, page_length, search_term: shipping_code, item_group: "",
+				pos_profile: pos.pos_profile, price_list: pos.frm?.doc?.selling_price_list || pos.settings.selling_price_list,
+			});
+			const items = result?.items || [];
+			const item = items.find((entry) => entry.item_code === shipping_code);
+			if (item || items.length < page_length) return item;
+		}
+	}
+
+	function show_shipping_dialog(pos, item) {
+		const frm = pos.frm;
+		const invoice = frm?.doc;
+		if (!invoice || Number(invoice.docstatus) !== 0 || Number(invoice.is_return)) return;
+		if (!invoice.customer) return pos.raise_customer_selection_alert();
+
+		let adding = false;
+		const dialog = new frappe.ui.Dialog({
+			title: __("Agregar envío"),
+			fields: [{
+				fieldname: "amount", fieldtype: "Currency", reqd: 1,
+				label: __("Valor del envío ({0})", [invoice.currency]),
+				options: invoice.currency,
+			}],
+			primary_action_label: __("Agregar al carrito"),
+			async primary_action({ amount }) {
+				if (adding) return;
+				const rate = Number(amount);
+				if (!Number.isFinite(rate) || rate <= 0) {
+					frappe.msgprint(__("Ingrese un valor de envío mayor que cero."));
+					return;
+				}
+				if (pos.frm?.doc !== invoice || Number(invoice.docstatus) !== 0 || Number(invoice.is_return)) {
+					dialog.hide();
+					return;
+				}
+				adding = true;
+				frappe.dom.freeze();
+				let row;
+				try {
+					row = frm.add_child("items", {
+						item_code: shipping_code, qty: 1, warehouse: pos.settings.warehouse,
+						uom: item.uom || item.stock_uom, stock_uom: item.stock_uom, use_serial_batch_fields: 1,
+					});
+					await pos.trigger_new_item_events(row);
+					if (!invoice.items.includes(row) || !row.item_name) {
+						throw new Error("Missing POS item details");
+					}
+					if (Number(item.is_stock_item) && !pos.allow_negative_stock) {
+						await pos.check_stock_availability(row, row.conversion_factor, row.warehouse);
+					}
+					// Item defaults can return a zero rate when there is no Item Price.
+					await frappe.model.set_value(row.doctype, row.name, "price_list_rate", rate);
+					await frappe.model.set_value(row.doctype, row.name, "rate", rate);
+					pos.update_cart_html(row);
+					dialog.hide();
+				} catch (error) {
+					if (row) {
+						if (invoice.items.includes(row)) frappe.model.clear_doc(row.doctype, row.name);
+						await frm.trigger("calculate_taxes_and_totals");
+						pos.update_cart_html(row, true);
+					}
+					if (!error?._server_messages) frappe.msgprint(__("No se pudo agregar el envío. Revise los avisos del POS e inténtelo de nuevo."));
+				} finally {
+					adding = false;
+					frappe.dom.unfreeze();
+				}
+			},
+		});
+		dialog.show();
+	}
+
 	function show_whatsapp_dialog(share) {
 		const escaped_name = frappe.utils.escape_html(share.invoice_name);
 		const escaped_invoice_url = frappe.utils.escape_html(share.invoice_url);
@@ -90,6 +167,24 @@
 		const result = on_page_load.apply(this, arguments);
 		const main = wrapper.querySelector(".layout-main-section");
 		if (main) {
+			let shipping_header;
+			const sync_shipping_button = () => {
+				const pos = wrapper.pos;
+				const header = main.querySelector(".items-selector .filter-section .label");
+				if (!header || header === shipping_header || !pos?.pos_profile || !pos.settings) return;
+				shipping_header = header;
+				find_shipping_item(pos).then((item) => {
+					if (!item || !header.isConnected) return;
+					const button = document.createElement("button");
+					button.type = "button";
+					button.className = "btn btn-default btn-sm ml-2";
+					button.textContent = __("Agregar envío");
+					button.addEventListener("click", () => show_shipping_dialog(pos, item));
+					header.appendChild(button);
+				}).catch(() => {
+					// Retry catalog lookup when the cashier reopens the POS.
+				});
+			};
 			const receipt_options = { hide_email_receipt: false, enable_whatsapp_link: false };
 			const sync_discount_visibility = () => {
 				main.classList.toggle(
@@ -127,6 +222,7 @@
 			};
 			// ERPNext mounts a new POS after loading the active profile, including on register changes.
 			new MutationObserver(() => {
+				sync_shipping_button();
 				sync_discount_visibility();
 				sync_whatsapp_button();
 			}).observe(main, { childList: true, subtree: true });
@@ -154,6 +250,7 @@
 				.catch(() => {
 					// Keep the email button visible and WhatsApp hidden if settings cannot be read.
 				});
+			sync_shipping_button();
 			sync_discount_visibility();
 			sync_email_visibility();
 			sync_whatsapp_button();

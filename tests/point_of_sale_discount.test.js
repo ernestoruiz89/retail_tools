@@ -10,6 +10,7 @@ test("the active POS profile controls the order discount after each register is 
 	let stylesheet;
 	const classes = new Set();
 	const main = {
+		querySelector() { return null; },
 		classList: {
 			toggle(name, enabled) {
 				if (enabled) classes.add(name);
@@ -21,7 +22,9 @@ test("the active POS profile controls the order discount after each register is 
 	const source = readFileSync(path.join(__dirname, "../retail_tools/public/js/point_of_sale.js"), "utf8");
 
 	vm.runInNewContext(source, {
+		$: () => ({ on() {} }),
 		frappe: {
+			xcall: async () => ({}),
 			pages: { "point-of-sale": page },
 			dom: { set_style(css) { stylesheet = css; } },
 		},
