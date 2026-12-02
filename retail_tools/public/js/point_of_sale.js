@@ -82,6 +82,102 @@
 		dialog.show();
 	}
 
+	function get_discount_basis(doc) {
+		const total_field = doc.apply_discount_on === "Net Total" ? "net_total" : "grand_total";
+		const amount = Number(doc.discount_amount) || 0;
+		const percentage = Number(doc.additional_discount_percentage) || 0;
+		if (amount > 0 && percentage > 0) return amount * 100 / percentage;
+		return (Number(doc[total_field]) || 0) + amount;
+	}
+
+	function show_discount_dialog(pos, on_applied) {
+		const frm = pos?.frm;
+		const invoice = frm?.doc;
+		if (Number(pos?.settings?.allow_discount_change) !== 1 ||
+			!invoice || Number(invoice.docstatus) !== 0 || Number(invoice.is_return) || !invoice.items?.length) return;
+		if (!["Net Total", "Grand Total"].includes(invoice.apply_discount_on)) {
+			frappe.msgprint(__("Configure dónde se aplica el descuento en el perfil POS."));
+			return;
+		}
+		const basis = get_discount_basis(invoice);
+		if (!Number.isFinite(basis) || basis <= 0) {
+			frappe.msgprint(__("Agregue productos con un total mayor que cero antes de aplicar un descuento."));
+			return;
+		}
+
+		let dialog;
+		let syncing = false;
+		let applying = false;
+		let last_edited = "percentage";
+		let pending_sync = Promise.resolve();
+		const initial_amount = Number(invoice.discount_amount) || 0;
+		const initial_percentage = Number(invoice.additional_discount_percentage) ||
+			(initial_amount ? initial_amount * 100 / basis : 0);
+		const sync_fields = (source, value) => {
+			if (!dialog || syncing) return;
+			last_edited = source;
+			const number = Number(value);
+			if (!Number.isFinite(number)) return;
+			const other_field = source === "amount" ? "percentage" : "amount";
+			const converted = source === "amount" ? number * 100 / basis : basis * number / 100;
+			syncing = true;
+			pending_sync = Promise.resolve(dialog.set_value(other_field, converted))
+				.finally(() => { syncing = false; });
+			return pending_sync;
+		};
+		dialog = new frappe.ui.Dialog({
+			title: __("Descuento de la venta"),
+			fields: [
+				{
+					fieldname: "amount", fieldtype: "Currency", options: invoice.currency,
+					label: __("Importe"), default: initial_amount,
+					onchange() { return sync_fields("amount", this.get_value()); },
+				},
+				{
+					fieldname: "percentage", fieldtype: "Float", precision: 8,
+					label: __("Porcentaje"), default: initial_percentage,
+					onchange() { return sync_fields("percentage", this.get_value()); },
+				},
+			],
+			primary_action_label: __("Aplicar descuento"),
+			async primary_action() {
+				if (applying) return;
+				await pending_sync;
+				if (applying) return;
+				if (pos.frm?.doc !== invoice || Number(invoice.docstatus) !== 0 || Number(invoice.is_return)) {
+					dialog.hide();
+					return;
+				}
+				const amount = Number(dialog.get_value("amount"));
+				const entered_percentage = Number(dialog.get_value("percentage"));
+				const percentage = last_edited === "amount" ? amount * 100 / basis : entered_percentage;
+				if (!Number.isFinite(amount) || !Number.isFinite(percentage) ||
+					amount < 0 || amount > basis || percentage < 0 || percentage > 100) {
+					frappe.msgprint(__("El descuento debe estar entre cero y el total de la venta (0 % a 100 %)."));
+					return;
+				}
+				applying = true;
+				try {
+					const field = percentage === 0 && !Number(invoice.additional_discount_percentage)
+						? "discount_amount" : "additional_discount_percentage";
+					await frappe.model.set_value(invoice.doctype, invoice.name, field, percentage);
+					await frm.trigger("calculate_taxes_and_totals");
+					pos.cart?.hide_discount_control(Number(invoice.additional_discount_percentage) || 0);
+					pos.cart?.update_totals_section(frm);
+					on_applied();
+					dialog.hide();
+				} catch (error) {
+					if (!error?._server_messages) {
+						frappe.msgprint(__("No se pudo aplicar el descuento. Inténtelo de nuevo."));
+					}
+				} finally {
+					applying = false;
+				}
+			},
+		});
+		dialog.show();
+	}
+
 	function show_whatsapp_dialog(share) {
 		const escaped_name = frappe.utils.escape_html(share.invoice_name);
 		const escaped_invoice_url = frappe.utils.escape_html(share.invoice_url);
@@ -121,12 +217,23 @@
 	}
 
 	frappe.dom.set_style(`
-		.rt-pos-hide-manual-discount .cart-totals-section .add-discount-wrapper,
 		.rt-pos-hide-manual-discount .item-details-container .discount_percentage-control {
 			display: none !important;
 		}
 		.rt-pos-hide-manual-discount .numpad-section [data-button-value="discount_percentage"] {
 			visibility: hidden;
+		}
+		.point-of-sale-app .cart-totals-section .add-discount-wrapper {
+			display: none !important;
+		}
+		.rt-pos-discount-applied .cart-totals-section .add-discount-wrapper {
+			display: flex !important;
+			pointer-events: none !important;
+			cursor: default;
+		}
+		.point-of-sale-app .cart-totals-section .rt-pos-discount-btn {
+			width: 100%;
+			margin-bottom: 8px;
 		}
 		.rt-pos-hide-email-receipt .past-order-summary .summary-btns .email-btn {
 			display: none !important;
@@ -192,6 +299,35 @@
 					Number(wrapper.pos?.settings?.allow_discount_change) !== 1
 				);
 			};
+			const sync_discount_button = () => {
+				const pos = wrapper.pos;
+				const invoice = pos?.frm?.doc;
+				const totals = main.querySelector(".cart-totals-section");
+				if (!totals) return;
+				if (pos?.cart?.show_discount_control && !pos.cart.rt_modal_discount_only) {
+					pos.cart.show_discount_control = () => {};
+					pos.cart.rt_modal_discount_only = true;
+				}
+				const applied = Number(invoice?.additional_discount_percentage) > 0;
+				main.classList.toggle("rt-pos-discount-applied", applied);
+				const native_control = totals.querySelector(".add-discount-wrapper");
+				let button = totals.querySelector(".rt-pos-discount-btn");
+				const allowed = Number(pos?.settings?.allow_discount_change) === 1 &&
+					invoice && Number(invoice.docstatus) === 0 && !Number(invoice.is_return);
+				if (!allowed) {
+					button?.remove();
+					return;
+				}
+				if (!button) {
+					button = document.createElement("button");
+					button.type = "button";
+					button.className = "btn btn-default rt-pos-discount-btn";
+					totals.insertBefore(button, native_control);
+				}
+				button.disabled = !invoice.items?.length;
+				const label = applied ? __("Cambiar descuento") : __("Agregar descuento");
+				if (button.textContent !== label) button.textContent = label;
+			};
 			const sync_email_visibility = () => {
 				main.classList.toggle("rt-pos-hide-email-receipt", receipt_options.hide_email_receipt);
 			};
@@ -224,8 +360,12 @@
 			new MutationObserver(() => {
 				sync_shipping_button();
 				sync_discount_visibility();
+				sync_discount_button();
 				sync_whatsapp_button();
 			}).observe(main, { childList: true, subtree: true });
+			$(main).on("click", ".rt-pos-discount-btn", () => {
+				show_discount_dialog(wrapper.pos, sync_discount_button);
+			});
 			$(main).on("click", ".rt-whatsapp-btn", () => {
 				if (!receipt_options.enable_whatsapp_link) return;
 				const invoice_name = wrapper.pos?.order_summary?.doc?.name;
@@ -252,6 +392,7 @@
 				});
 			sync_shipping_button();
 			sync_discount_visibility();
+			sync_discount_button();
 			sync_email_visibility();
 			sync_whatsapp_button();
 		}
