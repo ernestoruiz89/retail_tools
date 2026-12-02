@@ -312,13 +312,13 @@
 			color: #fff;
 			font-weight: 600;
 		}
-		.rt-pos-show-item-codes .point-of-sale-app .items-selector .items-container.show-item-image .item-wrapper .item-detail {
+		.point-of-sale-app .items-selector .item-wrapper.rt-pos-has-item-code .item-detail {
 			height: auto;
 			min-height: 4.5rem;
 			padding-top: var(--padding-xs);
 			padding-bottom: var(--padding-xs);
 		}
-		.rt-pos-show-item-codes .point-of-sale-app .items-selector .item-wrapper .rt-pos-item-code {
+		.point-of-sale-app .items-selector .item-wrapper.rt-pos-has-item-code .rt-pos-item-code {
 			font-size: var(--text-sm);
 			color: var(--gray-600);
 			line-height: 1.2;
@@ -397,12 +397,12 @@
 			};
 			const sync_item_card_codes = () => {
 				if (!pos_options.loaded || !pos_options.show_item_codes) return;
-				const catalog = main.querySelector(".items-selector .items-container.show-item-image");
-				if (!catalog) return;
-				for (const card of catalog.querySelectorAll(".item-wrapper")) {
+				const catalog = main.querySelector(".items-selector .items-container");
+				if (!catalog || catalog.classList?.contains("hide-item-image")) return;
+				for (const card of catalog.querySelectorAll(".item-wrapper[data-item-code]")) {
 					const code = card.getAttribute("data-item-code");
-					const details = card.querySelector(".item-detail");
-					const name = details?.querySelector(".item-name");
+					const name = card.querySelector(".item-name");
+					const details = name?.parentElement;
 					if (!code || !name) continue;
 					let code_line = details.querySelector(".rt-pos-item-code");
 					if (!code_line) {
@@ -411,6 +411,7 @@
 						name.after(code_line);
 					}
 					if (code_line.textContent !== code) code_line.textContent = code;
+					card.classList.add("rt-pos-has-item-code");
 				}
 			};
 			const sync_discount_visibility = () => {
@@ -513,7 +514,6 @@
 					pos_options.shipping_item = settings.shipping_item || "";
 					pos_options.newest_cart_item_first = Boolean(settings.newest_cart_item_first);
 					pos_options.show_item_codes = Boolean(settings.show_item_codes);
-					main.classList.toggle("rt-pos-show-item-codes", pos_options.show_item_codes);
 					pos_options.allow_discount_without_profile_permission =
 						Boolean(settings.allow_discount_without_profile_permission);
 					pos_options.require_discount_password = Boolean(settings.require_discount_password);

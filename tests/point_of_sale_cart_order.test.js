@@ -50,18 +50,24 @@ function addItem(cart, name, description = "Pulsera CM") {
 }
 
 function makeCard(code) {
+	const classes = new Set();
 	const details = {
 		codeLine: null, inserts: 0,
-		name: { after(node) { details.codeLine = node; details.inserts++; } },
+		name: {
+			parentElement: null,
+			after(node) { details.codeLine = node; details.inserts++; },
+		},
 		querySelector(selector) {
 			return selector === ".item-name" ? this.name :
 				selector === ".rt-pos-item-code" ? this.codeLine : null;
 		},
 	};
+	details.name.parentElement = details;
 	return {
 		details,
+		classList: { add(value) { classes.add(value); }, contains(value) { return classes.has(value); } },
 		getAttribute(key) { return key === "data-item-code" ? code : null; },
-		querySelector(selector) { return selector === ".item-detail" ? details : null; },
+		querySelector(selector) { return selector === ".item-name" ? details.name : null; },
 	};
 }
 
@@ -79,12 +85,14 @@ async function openPOS(newestFirst, showCodes = false) {
 	addItem(cart, "B", null);
 	const catalog = {
 		cards: [makeCard("74300013"), makeCard("74300014")],
-		querySelectorAll(selector) { return selector === ".item-wrapper" ? this.cards : []; },
+		querySelectorAll(selector) {
+			return selector === ".item-wrapper[data-item-code]" ? this.cards : [];
+		},
 	};
 	const pos = { frm: { doc }, settings: { allow_discount_change: 0 } };
 	const main = {
 		querySelector: (selector) => selector === ".cart-items-section" ? cart :
-			selector === ".items-selector .items-container.show-item-image" ? catalog : null,
+			selector === ".items-selector .items-container" ? catalog : null,
 		classList: { toggle() {} },
 	};
 	const wrapper = { pos, querySelector: (selector) => selector === ".layout-main-section" ? main : null };
@@ -139,12 +147,13 @@ test("disabling the setting preserves ERPNext's original cart order", async () =
 	assert.deepEqual(visibleNames(cart), ["A", "B", "C"]);
 });
 
-test("item-code setting shows the code below the name in cart rows and product cards", async () => {
+test("item codes appear in the cart and in cards when the catalog lacks show-item-image", async () => {
 	const { cart, catalog, doc, rerender } = await openPOS(false, true);
 	assert.equal(cart.children[0].details.description.textContent, "74300013");
 	assert.equal(cart.children[2].details.description.textContent, "74300014");
 	assert.equal(catalog.cards[0].details.codeLine.textContent, "74300013");
 	assert.equal(catalog.cards[0].details.codeLine.className, "rt-pos-item-code");
+	assert.equal(catalog.cards[0].classList.contains("rt-pos-has-item-code"), true);
 	assert.equal(catalog.cards[0].details.inserts, 1);
 	assert.equal(doc.items[0].description, "Pulsera CM");
 
