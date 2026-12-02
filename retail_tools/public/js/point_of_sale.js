@@ -312,13 +312,13 @@
 			color: #fff;
 			font-weight: 600;
 		}
-		.point-of-sale-app .items-selector .item-wrapper.rt-pos-has-item-code .item-detail {
+		.point-of-sale-app .items-selector .rt-pos-has-item-code .item-detail {
 			height: auto;
 			min-height: 4.5rem;
 			padding-top: var(--padding-xs);
 			padding-bottom: var(--padding-xs);
 		}
-		.point-of-sale-app .items-selector .item-wrapper.rt-pos-has-item-code .rt-pos-item-code {
+		.point-of-sale-app .items-selector .rt-pos-has-item-code .rt-pos-item-code {
 			font-size: var(--text-sm);
 			color: var(--gray-600);
 			line-height: 1.2;
@@ -397,13 +397,12 @@
 			};
 			const sync_item_card_codes = () => {
 				if (!pos_options.loaded || !pos_options.show_item_codes) return;
-				const catalog = main.querySelector(".items-selector .items-container");
-				if (!catalog || catalog.classList?.contains("hide-item-image")) return;
-				for (const card of catalog.querySelectorAll(".item-wrapper[data-item-code]")) {
+				for (const name of main.querySelectorAll(".items-selector .item-name")) {
+					const card = name.closest("[data-item-code]");
+					if (!card || card.closest(".hide-item-image")) continue;
 					const code = card.getAttribute("data-item-code");
-					const name = card.querySelector(".item-name");
-					const details = name?.parentElement;
-					if (!code || !name) continue;
+					if (!code) continue;
+					const details = name.parentElement;
 					let code_line = details.querySelector(".rt-pos-item-code");
 					if (!code_line) {
 						code_line = document.createElement("div");

@@ -49,7 +49,7 @@ function addItem(cart, name, description = "Pulsera CM") {
 	cart.appendChild(new CartNode(null, "seperator"));
 }
 
-function makeCard(code) {
+function makeCard(code, hiddenList = false) {
 	const classes = new Set();
 	const details = {
 		codeLine: null, inserts: 0,
@@ -63,12 +63,14 @@ function makeCard(code) {
 		},
 	};
 	details.name.parentElement = details;
-	return {
+	const card = {
 		details,
 		classList: { add(value) { classes.add(value); }, contains(value) { return classes.has(value); } },
 		getAttribute(key) { return key === "data-item-code" ? code : null; },
-		querySelector(selector) { return selector === ".item-name" ? details.name : null; },
+		closest(selector) { return selector === ".hide-item-image" && hiddenList ? this : null; },
 	};
+	details.name.closest = (selector) => selector === "[data-item-code]" ? card : null;
+	return card;
 }
 
 function visibleNames(cart) {
@@ -85,14 +87,12 @@ async function openPOS(newestFirst, showCodes = false) {
 	addItem(cart, "B", null);
 	const catalog = {
 		cards: [makeCard("74300013"), makeCard("74300014")],
-		querySelectorAll(selector) {
-			return selector === ".item-wrapper[data-item-code]" ? this.cards : [];
-		},
 	};
 	const pos = { frm: { doc }, settings: { allow_discount_change: 0 } };
 	const main = {
-		querySelector: (selector) => selector === ".cart-items-section" ? cart :
-			selector === ".items-selector .items-container" ? catalog : null,
+		querySelector: (selector) => selector === ".cart-items-section" ? cart : null,
+		querySelectorAll: (selector) => selector === ".items-selector .item-name" ?
+			catalog.cards.map((card) => card.details.name) : [],
 		classList: { toggle() {} },
 	};
 	const wrapper = { pos, querySelector: (selector) => selector === ".layout-main-section" ? main : null };
@@ -147,7 +147,7 @@ test("disabling the setting preserves ERPNext's original cart order", async () =
 	assert.deepEqual(visibleNames(cart), ["A", "B", "C"]);
 });
 
-test("item codes appear in the cart and in cards when the catalog lacks show-item-image", async () => {
+test("item codes appear in the cart and cards without an items-container wrapper", async () => {
 	const { cart, catalog, doc, rerender } = await openPOS(false, true);
 	assert.equal(cart.children[0].details.description.textContent, "74300013");
 	assert.equal(cart.children[2].details.description.textContent, "74300014");
@@ -160,9 +160,17 @@ test("item codes appear in the cart and in cards when the catalog lacks show-ite
 	// Native ERPNext can redraw a cart row or replace the catalog during a search.
 	cart.children[0].details.description.textContent = "Pulsera CM";
 	catalog.cards.push(makeCard("74300015"));
+	catalog.cards.push(makeCard("74300016", true));
 	rerender();
 	assert.equal(cart.children[0].details.description.textContent, "74300013");
 	assert.equal(catalog.cards[2].details.codeLine.textContent, "74300015");
+	assert.equal(catalog.cards[3].details.codeLine, null);
 	rerender();
 	assert.equal(catalog.cards[0].details.inserts, 1);
+
+	// The site's wholesale Client Script replaces the cards when it renders search results.
+	catalog.cards = [makeCard("74300013"), makeCard("74300017")];
+	rerender();
+	assert.equal(catalog.cards[0].details.codeLine.textContent, "74300013");
+	assert.equal(catalog.cards[1].details.codeLine.textContent, "74300017");
 });
