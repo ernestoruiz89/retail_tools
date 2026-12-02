@@ -18,6 +18,8 @@ APPROVAL_SECONDS = 30 * 60
 
 
 def _enabled(fieldname: str) -> bool:
+	if not frappe.get_meta("Retail Tools Settings").has_field(fieldname):
+		return False
 	return bool(cint(frappe.db.get_single_value("Retail Tools Settings", fieldname)))
 
 

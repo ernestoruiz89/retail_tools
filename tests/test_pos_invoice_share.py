@@ -43,6 +43,7 @@ def load_module(
 	require_discount_password=None,
 	share_expiry="2026-12-30",
 	share_exists=True,
+	available_fields=None,
 ):
 	fake_frappe = types.ModuleType("frappe")
 	fake_utils = types.ModuleType("frappe.utils")
@@ -79,6 +80,9 @@ def load_module(
 		}.get(field)
 
 	fake_frappe.db = types.SimpleNamespace(get_value=get_value, get_single_value=get_single_value)
+	fake_frappe.get_meta = lambda doctype: types.SimpleNamespace(
+		has_field=lambda field: available_fields is None or field in available_fields
+	)
 	fake_utils.cint = int
 	fake_utils.today = lambda: "2026-11-30"
 	fake_utils.getdate = lambda value: date.fromisoformat(str(value)[:10])
@@ -95,6 +99,16 @@ def load_module(
 class PosInvoiceShareTest(unittest.TestCase):
 	def test_receipt_options_default_to_current_buttons_and_follow_settings(self):
 		module, _, _ = load_module(FakeInvoice())
+		self.assertEqual(
+			module.get_pos_receipt_options(),
+			{
+				"hide_email_receipt": False, "enable_whatsapp_link": True,
+				"allow_discount_without_profile_permission": False,
+				"require_discount_password": False,
+			},
+		)
+
+		module, _, _ = load_module(FakeInvoice(), available_fields=set())
 		self.assertEqual(
 			module.get_pos_receipt_options(),
 			{

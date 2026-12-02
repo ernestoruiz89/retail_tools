@@ -53,6 +53,7 @@ def load_module(settings=None, secret="clavé segura", user="cajero@example.com"
 	fake_frappe.db = types.SimpleNamespace(
 		get_single_value=lambda doctype, field: settings.get(field)
 	)
+	fake_frappe.get_meta = lambda doctype: types.SimpleNamespace(has_field=lambda field: True)
 	fake_frappe.get_single = lambda doctype: types.SimpleNamespace(
 		get_password=lambda field, raise_exception=False: secret
 	)
@@ -139,6 +140,11 @@ class PosDiscountTest(unittest.TestCase):
 		invoice = invoice_data()
 		self.assertEqual(module.approve_pos_discount("", json.dumps(invoice)), "")
 		module.validate_pos_discount_approval(invoice)
+
+	def test_unmigrated_settings_do_not_block_pos_submission(self):
+		module, frappe = load_module()
+		frappe.get_meta = lambda doctype: types.SimpleNamespace(has_field=lambda field: False)
+		module.validate_pos_discount_approval(invoice_data())
 
 	def test_sales_invoice_outside_pos_is_unaffected(self):
 		module, _ = load_module()

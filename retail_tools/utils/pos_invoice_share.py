@@ -19,6 +19,8 @@ def _pos_print_format_80mm() -> str:
 
 
 def _setting_enabled(fieldname: str, default: bool = False) -> bool:
+	if not frappe.get_meta("Retail Tools Settings").has_field(fieldname):
+		return default
 	value = frappe.db.get_single_value("Retail Tools Settings", fieldname)
 	return default if value in (None, "") else bool(cint(value))
 
