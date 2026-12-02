@@ -481,7 +481,11 @@ msgstr "POS"
 msgid "POS CLOSING"
 msgstr "CIERRE DE CAJA"
 
-#: retail_tools/templates/print_formats/pos_closing.html:40
+#: retail_tools/templates/print_formats/pos_closing.html:38
+msgid "Paid with Points"
+msgstr "Pagado con puntos"
+
+#: retail_tools/templates/print_formats/pos_closing.html:44
 msgid "Payment Methods"
 msgstr "Métodos de Pago"
 

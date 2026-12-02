@@ -34,6 +34,10 @@
       <span>{{ _('TOTAL') }}:</span>
       <span>{{ frappe.format(doc.grand_total, {'fieldtype': 'Currency'}) }}</span>
     </div>
+    <div class="pcr-summary-row">
+      <span>{{ _('Paid with Points') }}:</span>
+      <span>{{ frappe.format(get_pos_closing_loyalty_amount(doc), {'fieldtype': 'Currency'}) }}</span>
+    </div>
   </div>
 
   <div class="pcr-section">

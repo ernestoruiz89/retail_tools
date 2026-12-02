@@ -101,6 +101,7 @@ jinja = {
     "methods": [
         "retail_tools.utils.qr.get_pos_qr_context",
         "retail_tools.utils.qr.get_qr_data_uri",
+        "retail_tools.utils.pos_closing.get_pos_closing_loyalty_amount",
     ]
 }
 
