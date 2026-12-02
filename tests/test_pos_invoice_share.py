@@ -44,6 +44,7 @@ def load_module(
 	show_shipping_button=None,
 	shipping_item=None,
 	newest_cart_item_first=None,
+	show_item_codes=None,
 	share_expiry="2026-12-30",
 	share_exists=True,
 	available_fields=None,
@@ -81,6 +82,7 @@ def load_module(
 			"show_pos_shipping_button": show_shipping_button,
 			"pos_shipping_item": shipping_item,
 			"show_newest_cart_item_first": newest_cart_item_first,
+			"show_pos_item_codes": show_item_codes,
 			"allow_pos_discount_without_profile_permission": allow_discount_without_profile_permission,
 			"require_pos_discount_password": require_discount_password,
 		}.get(field)
@@ -111,6 +113,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 				"hide_email_receipt": False, "enable_whatsapp_link": True,
 				"show_shipping_button": True, "shipping_item": "E001",
 				"newest_cart_item_first": True,
+				"show_item_codes": False,
 				"allow_discount_without_profile_permission": False,
 				"require_discount_password": False,
 			},
@@ -123,6 +126,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 				"hide_email_receipt": False, "enable_whatsapp_link": True,
 				"show_shipping_button": True, "shipping_item": "E001",
 				"newest_cart_item_first": True,
+				"show_item_codes": False,
 				"allow_discount_without_profile_permission": False,
 				"require_discount_password": False,
 			},
@@ -131,6 +135,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 		module, _, _ = load_module(
 			FakeInvoice(), hide_email_receipt="1", whatsapp_enabled="0",
 			show_shipping_button="0", shipping_item="SERVICIO-ENVIO", newest_cart_item_first="0",
+			show_item_codes="1",
 			allow_discount_without_profile_permission="1", require_discount_password="1",
 		)
 		self.assertEqual(
@@ -139,6 +144,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 				"hide_email_receipt": True, "enable_whatsapp_link": False,
 				"show_shipping_button": False, "shipping_item": "SERVICIO-ENVIO",
 				"newest_cart_item_first": False,
+				"show_item_codes": True,
 				"allow_discount_without_profile_permission": True,
 				"require_discount_password": True,
 			},

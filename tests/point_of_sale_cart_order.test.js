@@ -7,13 +7,21 @@ const vm = require("node:vm");
 const source = readFileSync(path.join(__dirname, "../retail_tools/public/js/point_of_sale.js"), "utf8");
 
 class CartNode {
-	constructor(name, className) {
+	constructor(name, className, description = "Pulsera CM") {
 		this.name = name;
 		this.classList = { contains: (value) => value === className };
 		this.parent = null;
+		if (className === "cart-item-wrapper") {
+			this.details = {
+				description: description === null ? null : { textContent: description },
+				querySelector(selector) { return selector === ".item-desc" ? this.description : null; },
+				appendChild(node) { this.description = node; },
+			};
+		}
 	}
 
 	getAttribute(key) { return key === "data-row-name" ? this.name : null; }
+	querySelector(selector) { return selector === ".item-name-desc" ? this.details : null; }
 	get nextElementSibling() {
 		if (!this.parent) return null;
 		return this.parent.children[this.parent.children.indexOf(this) + 1] || null;
@@ -23,6 +31,10 @@ class CartNode {
 function makeCart() {
 	return {
 		children: [], scrollTop: 200, moves: 0,
+		querySelectorAll(selector) {
+			return selector === ".cart-item-wrapper" ?
+				this.children.filter((node) => node.classList.contains("cart-item-wrapper")) : [];
+		},
 		appendChild(node) {
 			if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1);
 			this.children.push(node);
@@ -32,23 +44,47 @@ function makeCart() {
 	};
 }
 
-function addItem(cart, name) {
-	cart.appendChild(new CartNode(name, "cart-item-wrapper"));
+function addItem(cart, name, description = "Pulsera CM") {
+	cart.appendChild(new CartNode(name, "cart-item-wrapper", description));
 	cart.appendChild(new CartNode(null, "seperator"));
+}
+
+function makeCard(code) {
+	const details = {
+		codeLine: null, inserts: 0,
+		name: { after(node) { details.codeLine = node; details.inserts++; } },
+		querySelector(selector) {
+			return selector === ".item-name" ? this.name :
+				selector === ".rt-pos-item-code" ? this.codeLine : null;
+		},
+	};
+	return {
+		details,
+		getAttribute(key) { return key === "data-item-code" ? code : null; },
+		querySelector(selector) { return selector === ".item-detail" ? details : null; },
+	};
 }
 
 function visibleNames(cart) {
 	return cart.children.filter((node) => node.classList.contains("cart-item-wrapper")).map((node) => node.name);
 }
 
-async function openPOS(newestFirst) {
+async function openPOS(newestFirst, showCodes = false) {
 	const cart = makeCart();
-	const doc = { items: [{ name: "A" }, { name: "B" }] };
+	const doc = { items: [
+		{ name: "A", item_code: "74300013", description: "Pulsera CM" },
+		{ name: "B", item_code: "74300014", description: "Pulsera CM" },
+	] };
 	addItem(cart, "A");
-	addItem(cart, "B");
+	addItem(cart, "B", null);
+	const catalog = {
+		cards: [makeCard("74300013"), makeCard("74300014")],
+		querySelectorAll(selector) { return selector === ".item-wrapper" ? this.cards : []; },
+	};
 	const pos = { frm: { doc }, settings: { allow_discount_change: 0 } };
 	const main = {
-		querySelector: (selector) => selector === ".cart-items-section" ? cart : null,
+		querySelector: (selector) => selector === ".cart-items-section" ? cart :
+			selector === ".items-selector .items-container.show-item-image" ? catalog : null,
 		classList: { toggle() {} },
 	};
 	const wrapper = { pos, querySelector: (selector) => selector === ".layout-main-section" ? main : null };
@@ -56,16 +92,16 @@ async function openPOS(newestFirst) {
 	let rerender;
 	vm.runInNewContext(source, {
 		__: (text) => text, $: () => ({ on() {} }),
-		document: { createElement: () => ({}) },
+		document: { createElement: () => ({ textContent: "" }) },
 		MutationObserver: class { constructor(callback) { rerender = callback; } observe() {} },
 		frappe: {
 			pages: { "point-of-sale": page }, dom: { set_style() {} },
-			xcall: async () => ({ newest_cart_item_first: newestFirst }),
+			xcall: async () => ({ newest_cart_item_first: newestFirst, show_item_codes: showCodes }),
 		},
 	});
 	page.on_page_load(wrapper);
 	await new Promise(setImmediate);
-	return { cart, doc, rerender };
+	return { cart, catalog, doc, rerender };
 }
 
 test("newest-first setting moves the rendered item and separator to the top", async () => {
@@ -92,11 +128,32 @@ test("newest-first setting moves the rendered item and separator to the top", as
 });
 
 test("disabling the setting preserves ERPNext's original cart order", async () => {
-	const { cart, doc, rerender } = await openPOS(false);
+	const { cart, catalog, doc, rerender } = await openPOS(false);
 	assert.deepEqual(visibleNames(cart), ["A", "B"]);
 	assert.equal(cart.scrollTop, 200);
+	assert.equal(cart.children[0].details.description.textContent, "Pulsera CM");
+	assert.equal(catalog.cards[0].details.codeLine, null);
 	doc.items.push({ name: "C" });
 	addItem(cart, "C");
 	rerender();
 	assert.deepEqual(visibleNames(cart), ["A", "B", "C"]);
+});
+
+test("item-code setting shows the code below the name in cart rows and product cards", async () => {
+	const { cart, catalog, doc, rerender } = await openPOS(false, true);
+	assert.equal(cart.children[0].details.description.textContent, "74300013");
+	assert.equal(cart.children[2].details.description.textContent, "74300014");
+	assert.equal(catalog.cards[0].details.codeLine.textContent, "74300013");
+	assert.equal(catalog.cards[0].details.codeLine.className, "rt-pos-item-code");
+	assert.equal(catalog.cards[0].details.inserts, 1);
+	assert.equal(doc.items[0].description, "Pulsera CM");
+
+	// Native ERPNext can redraw a cart row or replace the catalog during a search.
+	cart.children[0].details.description.textContent = "Pulsera CM";
+	catalog.cards.push(makeCard("74300015"));
+	rerender();
+	assert.equal(cart.children[0].details.description.textContent, "74300013");
+	assert.equal(catalog.cards[2].details.codeLine.textContent, "74300015");
+	rerender();
+	assert.equal(catalog.cards[0].details.inserts, 1);
 });

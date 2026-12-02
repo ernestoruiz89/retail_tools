@@ -18,6 +18,7 @@
   "pos_shipping_item",
   "pos_cart_section",
   "show_newest_cart_item_first",
+  "show_pos_item_codes",
   "pos_discount_section",
   "allow_pos_discount_without_profile_permission",
   "require_pos_discount_password",
@@ -103,7 +104,7 @@
   {
    "fieldname": "pos_cart_section",
    "fieldtype": "Section Break",
-   "label": "Orden del carrito POS"
+   "label": "Carrito y catálogo POS"
   },
   {
    "default": "1",
@@ -111,6 +112,13 @@
    "fieldname": "show_newest_cart_item_first",
    "fieldtype": "Check",
    "label": "Mostrar último producto agregado primero"
+  },
+  {
+   "default": "0",
+   "description": "Muestra el código del artículo debajo del nombre en las tarjetas del catálogo y en el carrito POS. No modifica la descripción de la factura.",
+   "fieldname": "show_pos_item_codes",
+   "fieldtype": "Check",
+   "label": "Mostrar código debajo del nombre del producto"
   },
   {
    "fieldname": "pos_discount_section",

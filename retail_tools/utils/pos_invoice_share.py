@@ -34,7 +34,7 @@ def _setting_value(fieldname: str, default: str = "") -> str:
 
 @frappe.whitelist()
 def get_pos_receipt_options() -> dict[str, bool | str]:
-	"""Expose POS button, shipping, and discount options without exposing the password."""
+	"""Expose POS display, shipping, and discount options without exposing the password."""
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Debe iniciar sesión para consultar las opciones del Punto de Venta."), frappe.PermissionError)
 	return {
@@ -43,6 +43,7 @@ def get_pos_receipt_options() -> dict[str, bool | str]:
 		"show_shipping_button": _setting_enabled("show_pos_shipping_button", default=True),
 		"shipping_item": _setting_value("pos_shipping_item", default="E001"),
 		"newest_cart_item_first": _setting_enabled("show_newest_cart_item_first", default=True),
+		"show_item_codes": _setting_enabled("show_pos_item_codes"),
 		"allow_discount_without_profile_permission": _setting_enabled(
 			"allow_pos_discount_without_profile_permission"
 		),

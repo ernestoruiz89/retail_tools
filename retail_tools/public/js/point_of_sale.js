@@ -312,6 +312,17 @@
 			color: #fff;
 			font-weight: 600;
 		}
+		.rt-pos-show-item-codes .point-of-sale-app .items-selector .items-container.show-item-image .item-wrapper .item-detail {
+			height: auto;
+			min-height: 4.5rem;
+			padding-top: var(--padding-xs);
+			padding-bottom: var(--padding-xs);
+		}
+		.rt-pos-show-item-codes .point-of-sale-app .items-selector .item-wrapper .rt-pos-item-code {
+			font-size: var(--text-sm);
+			color: var(--gray-600);
+			line-height: 1.2;
+		}
 	`, "rt-pos-manual-discount");
 
 	page.on_page_load = function (wrapper) {
@@ -342,7 +353,7 @@
 			const pos_options = {
 				loaded: false, hide_email_receipt: false, enable_whatsapp_link: false,
 				show_shipping_button: false, shipping_item: "",
-				newest_cart_item_first: false,
+				newest_cart_item_first: false, show_item_codes: false,
 				allow_discount_without_profile_permission: false, require_discount_password: false,
 			};
 			const sync_cart_order = () => {
@@ -364,6 +375,43 @@
 					cart.appendChild(separator);
 				}
 				cart.scrollTop = 0;
+			};
+			const sync_cart_item_codes = () => {
+				if (!pos_options.loaded || !pos_options.show_item_codes) return;
+				const items = wrapper.pos?.frm?.doc?.items;
+				const cart = main.querySelector(".cart-items-section");
+				if (!cart || !items?.length) return;
+				const by_name = new Map(items.map((item) => [item.name, item.item_code]));
+				for (const row of cart.querySelectorAll(".cart-item-wrapper")) {
+					const code = by_name.get(row.getAttribute("data-row-name"));
+					const details = row.querySelector(".item-name-desc");
+					if (!code || !details) continue;
+					let description = details.querySelector(".item-desc");
+					if (!description) {
+						description = document.createElement("div");
+						description.className = "item-desc";
+						details.appendChild(description);
+					}
+					if (description.textContent !== code) description.textContent = code;
+				}
+			};
+			const sync_item_card_codes = () => {
+				if (!pos_options.loaded || !pos_options.show_item_codes) return;
+				const catalog = main.querySelector(".items-selector .items-container.show-item-image");
+				if (!catalog) return;
+				for (const card of catalog.querySelectorAll(".item-wrapper")) {
+					const code = card.getAttribute("data-item-code");
+					const details = card.querySelector(".item-detail");
+					const name = details?.querySelector(".item-name");
+					if (!code || !name) continue;
+					let code_line = details.querySelector(".rt-pos-item-code");
+					if (!code_line) {
+						code_line = document.createElement("div");
+						code_line.className = "rt-pos-item-code";
+						name.after(code_line);
+					}
+					if (code_line.textContent !== code) code_line.textContent = code;
+				}
 			};
 			const sync_discount_visibility = () => {
 				main.classList.toggle(
@@ -434,6 +482,8 @@
 			new MutationObserver(() => {
 				sync_shipping_button();
 				sync_cart_order();
+				sync_cart_item_codes();
+				sync_item_card_codes();
 				sync_discount_visibility();
 				sync_discount_button();
 				sync_whatsapp_button();
@@ -462,12 +512,16 @@
 					pos_options.show_shipping_button = Boolean(settings.show_shipping_button);
 					pos_options.shipping_item = settings.shipping_item || "";
 					pos_options.newest_cart_item_first = Boolean(settings.newest_cart_item_first);
+					pos_options.show_item_codes = Boolean(settings.show_item_codes);
+					main.classList.toggle("rt-pos-show-item-codes", pos_options.show_item_codes);
 					pos_options.allow_discount_without_profile_permission =
 						Boolean(settings.allow_discount_without_profile_permission);
 					pos_options.require_discount_password = Boolean(settings.require_discount_password);
 					pos_options.loaded = true;
 					sync_shipping_button();
 					sync_cart_order();
+					sync_cart_item_codes();
+					sync_item_card_codes();
 					sync_discount_button();
 					sync_email_visibility();
 					sync_whatsapp_button();
@@ -476,6 +530,8 @@
 					// Keep the email button visible and WhatsApp hidden if settings cannot be read.
 				});
 			sync_shipping_button();
+			sync_cart_item_codes();
+			sync_item_card_codes();
 			sync_discount_visibility();
 			sync_discount_button();
 			sync_email_visibility();
