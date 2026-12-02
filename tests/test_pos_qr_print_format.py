@@ -44,6 +44,7 @@ class PosQrPrintFormatTest(unittest.TestCase):
 			"qr_url", "qr_subtitle", "qr_label", "pos_footer_message",
 			"hide_pos_email_receipt", "enable_pos_whatsapp_link",
 			"show_pos_shipping_button", "pos_shipping_item",
+			"show_newest_cart_item_first",
 			"allow_pos_discount_without_profile_permission", "require_pos_discount_password",
 			"pos_discount_password",
 		}.issubset(fieldnames))
@@ -51,6 +52,7 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertEqual(fields["hide_pos_email_receipt"]["default"], "0")
 		self.assertEqual(fields["enable_pos_whatsapp_link"]["default"], "1")
 		self.assertEqual(fields["show_pos_shipping_button"]["default"], "1")
+		self.assertEqual(fields["show_newest_cart_item_first"]["default"], "1")
 		self.assertEqual(fields["pos_shipping_item"]["fieldtype"], "Link")
 		self.assertEqual(fields["pos_shipping_item"]["options"], "Item")
 		self.assertEqual(fields["pos_shipping_item"]["default"], "E001")

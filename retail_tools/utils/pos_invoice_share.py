@@ -42,6 +42,7 @@ def get_pos_receipt_options() -> dict[str, bool | str]:
 		"enable_whatsapp_link": _setting_enabled("enable_pos_whatsapp_link", default=True),
 		"show_shipping_button": _setting_enabled("show_pos_shipping_button", default=True),
 		"shipping_item": _setting_value("pos_shipping_item", default="E001"),
+		"newest_cart_item_first": _setting_enabled("show_newest_cart_item_first", default=True),
 		"allow_discount_without_profile_permission": _setting_enabled(
 			"allow_pos_discount_without_profile_permission"
 		),

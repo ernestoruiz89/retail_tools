@@ -43,6 +43,7 @@ def load_module(
 	require_discount_password=None,
 	show_shipping_button=None,
 	shipping_item=None,
+	newest_cart_item_first=None,
 	share_expiry="2026-12-30",
 	share_exists=True,
 	available_fields=None,
@@ -79,6 +80,7 @@ def load_module(
 			"hide_pos_email_receipt": hide_email_receipt,
 			"show_pos_shipping_button": show_shipping_button,
 			"pos_shipping_item": shipping_item,
+			"show_newest_cart_item_first": newest_cart_item_first,
 			"allow_pos_discount_without_profile_permission": allow_discount_without_profile_permission,
 			"require_pos_discount_password": require_discount_password,
 		}.get(field)
@@ -108,6 +110,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 			{
 				"hide_email_receipt": False, "enable_whatsapp_link": True,
 				"show_shipping_button": True, "shipping_item": "E001",
+				"newest_cart_item_first": True,
 				"allow_discount_without_profile_permission": False,
 				"require_discount_password": False,
 			},
@@ -119,6 +122,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 			{
 				"hide_email_receipt": False, "enable_whatsapp_link": True,
 				"show_shipping_button": True, "shipping_item": "E001",
+				"newest_cart_item_first": True,
 				"allow_discount_without_profile_permission": False,
 				"require_discount_password": False,
 			},
@@ -126,7 +130,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 
 		module, _, _ = load_module(
 			FakeInvoice(), hide_email_receipt="1", whatsapp_enabled="0",
-			show_shipping_button="0", shipping_item="SERVICIO-ENVIO",
+			show_shipping_button="0", shipping_item="SERVICIO-ENVIO", newest_cart_item_first="0",
 			allow_discount_without_profile_permission="1", require_discount_password="1",
 		)
 		self.assertEqual(
@@ -134,6 +138,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 			{
 				"hide_email_receipt": True, "enable_whatsapp_link": False,
 				"show_shipping_button": False, "shipping_item": "SERVICIO-ENVIO",
+				"newest_cart_item_first": False,
 				"allow_discount_without_profile_permission": True,
 				"require_discount_password": True,
 			},

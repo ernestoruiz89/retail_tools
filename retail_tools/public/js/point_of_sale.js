@@ -342,7 +342,28 @@
 			const pos_options = {
 				loaded: false, hide_email_receipt: false, enable_whatsapp_link: false,
 				show_shipping_button: false, shipping_item: "",
+				newest_cart_item_first: false,
 				allow_discount_without_profile_permission: false, require_discount_password: false,
+			};
+			const sync_cart_order = () => {
+				if (!pos_options.loaded || !pos_options.newest_cart_item_first) return;
+				const items = wrapper.pos?.frm?.doc?.items;
+				const cart = main.querySelector(".cart-items-section");
+				if (!cart || !items || items.length < 2) return;
+				const rendered = Array.from(cart.children).filter((node) => node.classList.contains("cart-item-wrapper"));
+				if (rendered.length !== items.length) return;
+				const by_name = new Map(rendered.map((node) => [node.getAttribute("data-row-name"), node]));
+				const newest_first = items.map((item) => by_name.get(item.name)).reverse();
+				if (newest_first.some((node) => !node) ||
+					newest_first.every((node, index) => node === rendered[index])) return;
+				// ERPNext renders a .seperator sibling after each cart item.
+				const pairs = newest_first.map((node) => ({ node, separator: node.nextElementSibling }));
+				if (pairs.some(({ separator }) => !separator?.classList.contains("seperator"))) return;
+				for (const { node, separator } of pairs) {
+					cart.appendChild(node);
+					cart.appendChild(separator);
+				}
+				cart.scrollTop = 0;
 			};
 			const sync_discount_visibility = () => {
 				main.classList.toggle(
@@ -412,6 +433,7 @@
 			// ERPNext mounts a new POS after loading the active profile, including on register changes.
 			new MutationObserver(() => {
 				sync_shipping_button();
+				sync_cart_order();
 				sync_discount_visibility();
 				sync_discount_button();
 				sync_whatsapp_button();
@@ -439,11 +461,13 @@
 					pos_options.enable_whatsapp_link = Boolean(settings.enable_whatsapp_link);
 					pos_options.show_shipping_button = Boolean(settings.show_shipping_button);
 					pos_options.shipping_item = settings.shipping_item || "";
+					pos_options.newest_cart_item_first = Boolean(settings.newest_cart_item_first);
 					pos_options.allow_discount_without_profile_permission =
 						Boolean(settings.allow_discount_without_profile_permission);
 					pos_options.require_discount_password = Boolean(settings.require_discount_password);
 					pos_options.loaded = true;
 					sync_shipping_button();
+					sync_cart_order();
 					sync_discount_button();
 					sync_email_visibility();
 					sync_whatsapp_button();

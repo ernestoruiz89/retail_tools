@@ -16,6 +16,8 @@
   "pos_shipping_section",
   "show_pos_shipping_button",
   "pos_shipping_item",
+  "pos_cart_section",
+  "show_newest_cart_item_first",
   "pos_discount_section",
   "allow_pos_discount_without_profile_permission",
   "require_pos_discount_password",
@@ -97,6 +99,18 @@
    "label": "Producto de envío",
    "mandatory_depends_on": "eval:doc.show_pos_shipping_button",
    "options": "Item"
+  },
+  {
+   "fieldname": "pos_cart_section",
+   "fieldtype": "Section Break",
+   "label": "Orden del carrito POS"
+  },
+  {
+   "default": "1",
+   "description": "Muestra arriba el producto agregado más recientemente y desplaza el carrito al inicio. No cambia el orden de las líneas de la factura.",
+   "fieldname": "show_newest_cart_item_first",
+   "fieldtype": "Check",
+   "label": "Mostrar último producto agregado primero"
   },
   {
    "fieldname": "pos_discount_section",
