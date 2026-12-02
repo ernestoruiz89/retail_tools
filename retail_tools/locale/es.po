@@ -145,6 +145,11 @@ msgstr "Predeterminado"
 msgid "Diff."
 msgstr "Dif."
 
+#: retail_tools/templates/print_formats/pos_closing_50mm.html:34
+#: retail_tools/templates/print_formats/pos_closing_50mm.html:42
+msgid "Difference"
+msgstr "Diferencia"
+
 #: retail_tools/retail_tools/page/item_inspector/item_inspector.js:516
 #: retail_tools/retail_tools/page/item_inspector/item_inspector.js:531
 #: retail_tools/retail_tools/page/label_generator/label_generator.js:197
@@ -208,6 +213,11 @@ msgstr "Costo Estimado (Stock)"
 #: retail_tools/templates/print_formats/pos_closing.html:45
 msgid "Expect."
 msgstr "Esper."
+
+#: retail_tools/templates/print_formats/pos_closing_50mm.html:32
+#: retail_tools/templates/print_formats/pos_closing_50mm.html:40
+msgid "Expected"
+msgstr "Esperado"
 
 #: retail_tools/retail_tools/page/label_generator/label_generator.js:129
 msgid "Format"
@@ -464,6 +474,11 @@ msgstr "Abrir"
 #: retail_tools/retail_tools/page/item_inspector/item_inspector.js:361
 msgid "Open Item"
 msgstr "Abrir Artículo"
+
+#: retail_tools/templates/print_formats/pos_closing_50mm.html:31
+#: retail_tools/templates/print_formats/pos_closing_50mm.html:39
+msgid "Opening"
+msgstr "Apertura"
 
 #: retail_tools/retail_tools/page/catalog_generator/catalog_generator.py:274
 msgid "Other"

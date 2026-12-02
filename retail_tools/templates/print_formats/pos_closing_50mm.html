@@ -1,0 +1,61 @@
+{% set native_transactions = (doc.get('pos_invoices') or []) + (doc.get('sales_invoices') or []) %}
+{% set transactions = doc.get('pos_transactions') or native_transactions %}
+<div class="pcr50-ticket">
+  <div class="pcr50-header">
+    <div class="pcr50-company">{{ doc.company }}</div>
+    <div class="pcr50-title">{{ _('POS CLOSING') }}</div>
+    <div class="pcr50-meta">
+      <div>{{ doc.name }}</div>
+      <div>{{ _('POS') }}: {{ doc.pos_profile }}</div>
+      <div>{{ _('User') }}: {{ doc.user }}</div>
+      <div class="pcr50-period">{{ frappe.format(doc.period_start_date, {'fieldtype': 'Datetime'}) }}</div>
+      <div>↓</div>
+      <div>{{ frappe.format(doc.period_end_date, {'fieldtype': 'Datetime'}) }}</div>
+    </div>
+  </div>
+
+  <div class="pcr50-section">
+    <div class="pcr50-section-title">{{ _('Sales Summary') }}</div>
+    <div class="pcr50-row"><span>{{ _('Transactions') }}:</span><span>{{ transactions | length }}</span></div>
+    <div class="pcr50-row"><span>{{ _('Item Quantity') }}:</span><span>{{ doc.total_quantity | int }}</span></div>
+    <div class="pcr50-row"><span>{{ _('Net') }}:</span><span>{{ frappe.format(doc.net_total, {'fieldtype': 'Currency'}) }}</span></div>
+    <div class="pcr50-row total"><span>{{ _('TOTAL') }}:</span><span>{{ frappe.format(doc.grand_total, {'fieldtype': 'Currency'}) }}</span></div>
+    <div class="pcr50-row"><span>{{ _('Paid with Points') }}:</span><span>{{ frappe.format(get_pos_closing_loyalty_amount(doc), {'fieldtype': 'Currency'}) }}</span></div>
+  </div>
+
+  <div class="pcr50-section">
+    <div class="pcr50-section-title">{{ _('Payment Methods') }}</div>
+    {% for payment in doc.payment_reconciliation %}
+    <div class="pcr50-payment">
+      <div class="pcr50-payment-name">{{ payment.mode_of_payment }}</div>
+      <div class="pcr50-row"><span>{{ _('Opening') }}:</span><span>{{ frappe.format(payment.opening_amount or 0, {'fieldtype': 'Currency'}) }}</span></div>
+      <div class="pcr50-row"><span>{{ _('Expected') }}:</span><span>{{ frappe.format(payment.expected_amount or 0, {'fieldtype': 'Currency'}) }}</span></div>
+      <div class="pcr50-row"><span>{{ _('Closing') }}:</span><span>{{ frappe.format(payment.closing_amount or 0, {'fieldtype': 'Currency'}) }}</span></div>
+      <div class="pcr50-row"><span>{{ _('Difference') }}:</span><span>{{ frappe.format(payment.difference or 0, {'fieldtype': 'Currency'}) }}</span></div>
+    </div>
+    {% endfor %}
+    <div class="pcr50-payment-totals">
+      <div class="pcr50-payment-name">{{ _('TOTAL') }}</div>
+      <div class="pcr50-row"><span>{{ _('Opening') }}:</span><span>{{ frappe.format(doc.payment_reconciliation | sum(attribute='opening_amount'), {'fieldtype': 'Currency'}) }}</span></div>
+      <div class="pcr50-row"><span>{{ _('Expected') }}:</span><span>{{ frappe.format(doc.payment_reconciliation | sum(attribute='expected_amount'), {'fieldtype': 'Currency'}) }}</span></div>
+      <div class="pcr50-row"><span>{{ _('Closing') }}:</span><span>{{ frappe.format(doc.payment_reconciliation | sum(attribute='closing_amount'), {'fieldtype': 'Currency'}) }}</span></div>
+      <div class="pcr50-row"><span>{{ _('Difference') }}:</span><span>{{ frappe.format(doc.payment_reconciliation | sum(attribute='difference'), {'fieldtype': 'Currency'}) }}</span></div>
+    </div>
+  </div>
+
+  <div class="pcr50-section">
+    <div class="pcr50-section-title">{{ _('Transactions') }} ({{ transactions | length }})</div>
+    {% for txn in transactions %}
+    <div class="pcr50-transaction">
+      <div class="pcr50-invoice">{{ txn.get('pos_invoice') or txn.get('sales_invoice') }}{% if txn.is_return %} <span class="pcr50-return">{{ _('RET') }}</span>{% endif %}</div>
+      <div class="pcr50-customer">{{ txn.customer }}</div>
+      <div class="pcr50-row"><span>{{ frappe.format(txn.posting_date, {'fieldtype': 'Date'}) }}</span><span>{{ frappe.format(txn.grand_total, {'fieldtype': 'Currency'}) }}</span></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="pcr50-footer">
+    <div class="pcr50-signature">{{ _('Cashier Signature') }}</div>
+    <div class="pcr50-printed-at">{{ _('Printed') }}: {{ frappe.format(frappe.utils.now(), {'fieldtype': 'Datetime'}) }}</div>
+  </div>
+</div>

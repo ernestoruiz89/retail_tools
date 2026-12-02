@@ -415,6 +415,7 @@ def after_install():
 	setup_custom_fields()
 	sync_pages_and_workspace()
 	setup_pos_invoice_print_format()
+	setup_pos_closing_print_formats()
 	setup_roles_and_permissions()
 	restore_standard_permissions_for_rt_doctypes()
 	frappe.clear_cache()
@@ -424,6 +425,7 @@ def after_migrate():
 	setup_custom_fields()
 	sync_pages_and_workspace()
 	setup_pos_invoice_print_format()
+	setup_pos_closing_print_formats()
 	setup_roles_and_permissions()
 	if getattr(frappe.flags, "retail_tools_restore_permissions_after_migrate", False):
 		frappe.flags.retail_tools_restore_permissions_after_migrate = False
@@ -458,6 +460,38 @@ def setup_pos_invoice_print_format():
 				"custom_format": 1,
 				"print_format_type": "Jinja",
 				"default_print_language": "es",
+				"font_size": font_size,
+				"margin_top": 0.0,
+				"margin_bottom": 0.0,
+				"margin_left": 0.0,
+				"margin_right": 0.0,
+				"page_number": "Hide",
+				"html": html,
+				"css": css,
+				"disabled": 0,
+			}
+		).insert(ignore_permissions=True)
+
+
+def setup_pos_closing_print_formats():
+	"""Add editable 50 mm POS closing formats without replacing site edits."""
+	from retail_tools.utils.pos_closing_print_format import POS_CLOSING_50MM_PRINT_FORMATS
+
+	if not frappe.db.exists("DocType", "POS Closing Entry"):
+		return
+
+	for name, html, css, font_size in POS_CLOSING_50MM_PRINT_FORMATS:
+		if frappe.db.exists("Print Format", name):
+			continue
+		frappe.get_doc(
+			{
+				"doctype": "Print Format",
+				"name": name,
+				"doc_type": "POS Closing Entry",
+				"module": "Retail Tools",
+				"standard": "No",
+				"custom_format": 1,
+				"print_format_type": "Jinja",
 				"font_size": font_size,
 				"margin_top": 0.0,
 				"margin_bottom": 0.0,
