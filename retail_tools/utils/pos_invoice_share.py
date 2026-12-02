@@ -25,14 +25,23 @@ def _setting_enabled(fieldname: str, default: bool = False) -> bool:
 	return default if value in (None, "") else bool(cint(value))
 
 
+def _setting_value(fieldname: str, default: str = "") -> str:
+	if not frappe.get_meta("Retail Tools Settings").has_field(fieldname):
+		return default
+	value = frappe.db.get_single_value("Retail Tools Settings", fieldname)
+	return default if value is None else value
+
+
 @frappe.whitelist()
-def get_pos_receipt_options() -> dict[str, bool]:
-	"""Expose POS button and discount options without exposing the password."""
+def get_pos_receipt_options() -> dict[str, bool | str]:
+	"""Expose POS button, shipping, and discount options without exposing the password."""
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Debe iniciar sesión para consultar las opciones del Punto de Venta."), frappe.PermissionError)
 	return {
 		"hide_email_receipt": _setting_enabled("hide_pos_email_receipt"),
 		"enable_whatsapp_link": _setting_enabled("enable_pos_whatsapp_link", default=True),
+		"show_shipping_button": _setting_enabled("show_pos_shipping_button", default=True),
+		"shipping_item": _setting_value("pos_shipping_item", default="E001"),
 		"allow_discount_without_profile_permission": _setting_enabled(
 			"allow_pos_discount_without_profile_permission"
 		),

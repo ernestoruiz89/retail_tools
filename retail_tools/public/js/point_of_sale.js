@@ -5,9 +5,7 @@
 	const on_page_load = page?.on_page_load;
 	if (!on_page_load || on_page_load.rt_discount_visibility) return;
 
-	const shipping_code = "E001";
-
-	async function find_shipping_item(pos) {
+	async function find_shipping_item(pos, shipping_code) {
 		const page_length = 40;
 		for (let start = 0; ; start += page_length) {
 			const result = await frappe.xcall("erpnext.selling.page.point_of_sale.point_of_sale.get_items", {
@@ -51,7 +49,7 @@
 				let row;
 				try {
 					row = frm.add_child("items", {
-						item_code: shipping_code, qty: 1, warehouse: pos.settings.warehouse,
+						item_code: item.item_code, qty: 1, warehouse: pos.settings.warehouse,
 						uom: item.uom || item.stock_uom, stock_uom: item.stock_uom, use_serial_batch_fields: 1,
 					});
 					await pos.trigger_new_item_events(row);
@@ -324,13 +322,16 @@
 			const sync_shipping_button = () => {
 				const pos = wrapper.pos;
 				const header = main.querySelector(".items-selector .filter-section .label");
-				if (!header || header === shipping_header || !pos?.pos_profile || !pos.settings) return;
+				if (!pos_options.loaded || !pos_options.show_shipping_button || !pos_options.shipping_item ||
+					!header || header === shipping_header || !pos?.pos_profile || !pos.settings) return;
 				shipping_header = header;
-				find_shipping_item(pos).then((item) => {
-					if (!item || !header.isConnected) return;
+				const shipping_code = pos_options.shipping_item;
+				find_shipping_item(pos, shipping_code).then((item) => {
+					if (!item || !header.isConnected || wrapper.pos !== pos ||
+						!pos_options.show_shipping_button || pos_options.shipping_item !== shipping_code) return;
 					const button = document.createElement("button");
 					button.type = "button";
-					button.className = "btn btn-default btn-sm ml-2";
+					button.className = "btn btn-default btn-sm ml-2 rt-pos-shipping-btn";
 					button.textContent = __("Agregar envío");
 					button.addEventListener("click", () => show_shipping_dialog(pos, item));
 					header.appendChild(button);
@@ -340,6 +341,7 @@
 			};
 			const pos_options = {
 				loaded: false, hide_email_receipt: false, enable_whatsapp_link: false,
+				show_shipping_button: false, shipping_item: "",
 				allow_discount_without_profile_permission: false, require_discount_password: false,
 			};
 			const sync_discount_visibility = () => {
@@ -435,10 +437,13 @@
 				.then((settings) => {
 					pos_options.hide_email_receipt = Boolean(settings.hide_email_receipt);
 					pos_options.enable_whatsapp_link = Boolean(settings.enable_whatsapp_link);
+					pos_options.show_shipping_button = Boolean(settings.show_shipping_button);
+					pos_options.shipping_item = settings.shipping_item || "";
 					pos_options.allow_discount_without_profile_permission =
 						Boolean(settings.allow_discount_without_profile_permission);
 					pos_options.require_discount_password = Boolean(settings.require_discount_password);
 					pos_options.loaded = true;
+					sync_shipping_button();
 					sync_discount_button();
 					sync_email_visibility();
 					sync_whatsapp_button();

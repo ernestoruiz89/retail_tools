@@ -13,6 +13,9 @@
   "pos_receipt_buttons_section",
   "hide_pos_email_receipt",
   "enable_pos_whatsapp_link",
+  "pos_shipping_section",
+  "show_pos_shipping_button",
+  "pos_shipping_item",
   "pos_discount_section",
   "allow_pos_discount_without_profile_permission",
   "require_pos_discount_password",
@@ -58,7 +61,7 @@
   {
    "fieldname": "pos_receipt_buttons_section",
    "fieldtype": "Section Break",
-   "label": "Opciones de envío en POS"
+   "label": "Compartir factura en POS"
   },
   {
    "default": "0",
@@ -73,6 +76,27 @@
    "fieldname": "enable_pos_whatsapp_link",
    "fieldtype": "Check",
    "label": "Mostrar botón para enviar link por WhatsApp"
+  },
+  {
+   "fieldname": "pos_shipping_section",
+   "fieldtype": "Section Break",
+   "label": "Producto de envío en POS"
+  },
+  {
+   "default": "1",
+   "description": "Muestra el botón Agregar envío cuando el producto configurado esté disponible en el catálogo del Perfil POS.",
+   "fieldname": "show_pos_shipping_button",
+   "fieldtype": "Check",
+   "label": "Mostrar botón Agregar envío"
+  },
+  {
+   "default": "E001",
+   "description": "Artículo que se agregará al carrito al usar el botón Agregar envío.",
+   "fieldname": "pos_shipping_item",
+   "fieldtype": "Link",
+   "label": "Producto de envío",
+   "mandatory_depends_on": "eval:doc.show_pos_shipping_button",
+   "options": "Item"
   },
   {
    "fieldname": "pos_discount_section",

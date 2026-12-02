@@ -41,6 +41,8 @@ def load_module(
 	hide_email_receipt=None,
 	allow_discount_without_profile_permission=None,
 	require_discount_password=None,
+	show_shipping_button=None,
+	shipping_item=None,
 	share_expiry="2026-12-30",
 	share_exists=True,
 	available_fields=None,
@@ -75,6 +77,8 @@ def load_module(
 		return {
 			"enable_pos_whatsapp_link": whatsapp_enabled,
 			"hide_pos_email_receipt": hide_email_receipt,
+			"show_pos_shipping_button": show_shipping_button,
+			"pos_shipping_item": shipping_item,
 			"allow_pos_discount_without_profile_permission": allow_discount_without_profile_permission,
 			"require_pos_discount_password": require_discount_password,
 		}.get(field)
@@ -103,6 +107,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 			module.get_pos_receipt_options(),
 			{
 				"hide_email_receipt": False, "enable_whatsapp_link": True,
+				"show_shipping_button": True, "shipping_item": "E001",
 				"allow_discount_without_profile_permission": False,
 				"require_discount_password": False,
 			},
@@ -113,6 +118,7 @@ class PosInvoiceShareTest(unittest.TestCase):
 			module.get_pos_receipt_options(),
 			{
 				"hide_email_receipt": False, "enable_whatsapp_link": True,
+				"show_shipping_button": True, "shipping_item": "E001",
 				"allow_discount_without_profile_permission": False,
 				"require_discount_password": False,
 			},
@@ -120,16 +126,20 @@ class PosInvoiceShareTest(unittest.TestCase):
 
 		module, _, _ = load_module(
 			FakeInvoice(), hide_email_receipt="1", whatsapp_enabled="0",
+			show_shipping_button="0", shipping_item="SERVICIO-ENVIO",
 			allow_discount_without_profile_permission="1", require_discount_password="1",
 		)
 		self.assertEqual(
 			module.get_pos_receipt_options(),
 			{
 				"hide_email_receipt": True, "enable_whatsapp_link": False,
+				"show_shipping_button": False, "shipping_item": "SERVICIO-ENVIO",
 				"allow_discount_without_profile_permission": True,
 				"require_discount_password": True,
 			},
 		)
+		module, _, _ = load_module(FakeInvoice(), shipping_item="")
+		self.assertEqual(module.get_pos_receipt_options()["shipping_item"], "")
 
 	def test_short_link_redirects_to_80mm_format_even_when_profile_selects_50mm(self):
 		invoice = FakeInvoice()

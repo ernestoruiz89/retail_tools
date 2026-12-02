@@ -6,7 +6,10 @@ const vm = require("node:vm");
 
 const source = readFileSync(path.join(__dirname, "../retail_tools/public/js/point_of_sale.js"), "utf8");
 
-async function openPOS(items = [{ item_code: "E001", stock_uom: "Unidad" }]) {
+async function openPOS(
+	items = [{ item_code: "E001", stock_uom: "Unidad" }],
+	options = { show_shipping_button: true, shipping_item: "E001" }
+) {
 	const ui = { buttons: [], messages: [] };
 	const doc = { items: [], customer: "Cliente", docstatus: 0, currency: "NIO" };
 	const header = { isConnected: true, appendChild(button) { ui.buttons.push(button); } };
@@ -36,9 +39,9 @@ async function openPOS(items = [{ item_code: "E001", stock_uom: "Unidad" }]) {
 		frappe: {
 			pages: { "point-of-sale": page }, dom: { set_style() {}, freeze() {}, unfreeze() {} },
 			async xcall(method, args) {
-				if (method.endsWith("get_pos_receipt_options")) return {};
+				if (method.endsWith("get_pos_receipt_options")) return options;
 				assert.equal(args.pos_profile, "Diriamba");
-				assert.equal(args.search_term, "E001");
+				assert.equal(args.search_term, options.shipping_item);
 				return { items: items.slice(args.start, args.start + args.page_length) };
 			},
 			msgprint: (message) => ui.messages.push(message),
@@ -96,4 +99,22 @@ test("shipping is only offered for an exact item in the POS catalog", async () =
 	const similar = Array.from({ length: 40 }, () => ({ item_code: "XE001" }));
 	assert.equal((await openPOS(similar)).ui.buttons.length, 0);
 	assert.equal((await openPOS([...similar, { item_code: "E001" }])).ui.buttons.length, 1);
+});
+
+test("Retail Tools settings can hide shipping or select a different catalog item", async () => {
+	const hidden = await openPOS([{ item_code: "E001" }], {
+		show_shipping_button: false, shipping_item: "E001",
+	});
+	assert.equal(hidden.ui.buttons.length, 0);
+
+	const configured = { show_shipping_button: true, shipping_item: "SERVICIO-ENVIO" };
+	const missing = await openPOS([{ item_code: "E001" }], configured);
+	assert.equal(missing.ui.buttons.length, 0);
+
+	const { ui, doc } = await openPOS([{ item_code: "SERVICIO-ENVIO", stock_uom: "Unidad" }], configured);
+	assert.equal(ui.buttons.length, 1);
+	ui.buttons[0].click();
+	await ui.dialog.primary_action({ amount: 25 });
+	assert.equal(doc.items[0].item_code, "SERVICIO-ENVIO");
+	assert.equal(doc.items[0].rate, 25);
 });

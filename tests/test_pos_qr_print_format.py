@@ -43,12 +43,17 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertTrue({
 			"qr_url", "qr_subtitle", "qr_label", "pos_footer_message",
 			"hide_pos_email_receipt", "enable_pos_whatsapp_link",
+			"show_pos_shipping_button", "pos_shipping_item",
 			"allow_pos_discount_without_profile_permission", "require_pos_discount_password",
 			"pos_discount_password",
 		}.issubset(fieldnames))
 		fields = {field["fieldname"]: field for field in doc["fields"]}
 		self.assertEqual(fields["hide_pos_email_receipt"]["default"], "0")
 		self.assertEqual(fields["enable_pos_whatsapp_link"]["default"], "1")
+		self.assertEqual(fields["show_pos_shipping_button"]["default"], "1")
+		self.assertEqual(fields["pos_shipping_item"]["fieldtype"], "Link")
+		self.assertEqual(fields["pos_shipping_item"]["options"], "Item")
+		self.assertEqual(fields["pos_shipping_item"]["default"], "E001")
 		self.assertEqual(fields["allow_pos_discount_without_profile_permission"]["default"], "0")
 		self.assertEqual(fields["require_pos_discount_password"]["default"], "0")
 		self.assertEqual(fields["pos_discount_password"]["fieldtype"], "Password")
