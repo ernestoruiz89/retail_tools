@@ -90,10 +90,28 @@
 		return (Number(doc[total_field]) || 0) + amount;
 	}
 
-	function show_discount_dialog(pos, on_applied) {
+	function discount_snapshot(invoice, percentage) {
+		return {
+			doctype: invoice.doctype,
+			company: invoice.company,
+			pos_profile: invoice.pos_profile,
+			customer: invoice.customer,
+			currency: invoice.currency,
+			apply_discount_on: invoice.apply_discount_on,
+			additional_discount_percentage: percentage,
+			items: invoice.items.map((item) => ({
+				item_code: item.item_code, uom: item.uom, qty: item.qty,
+				rate: item.rate, discount_percentage: item.discount_percentage,
+			})),
+		};
+	}
+
+	function show_discount_dialog(pos, pos_options, on_applied) {
 		const frm = pos?.frm;
 		const invoice = frm?.doc;
-		if (Number(pos?.settings?.allow_discount_change) !== 1 ||
+		const allowed = Number(pos?.settings?.allow_discount_change) === 1 ||
+			pos_options.allow_discount_without_profile_permission;
+		if (!pos_options.loaded || !allowed ||
 			!invoice || Number(invoice.docstatus) !== 0 || Number(invoice.is_return) || !invoice.items?.length) return;
 		if (!["Net Total", "Grand Total"].includes(invoice.apply_discount_on)) {
 			frappe.msgprint(__("Configure dónde se aplica el descuento en el perfil POS."));
@@ -138,6 +156,10 @@
 					label: __("Porcentaje"), default: initial_percentage,
 					onchange() { return sync_fields("percentage", this.get_value()); },
 				},
+				...(pos_options.require_discount_password ? [{
+					fieldname: "approval_password", fieldtype: "Password",
+					label: __("Contraseña para aprobar el descuento"),
+				}] : []),
 			],
 			primary_action_label: __("Aplicar descuento"),
 			async primary_action() {
@@ -158,10 +180,34 @@
 				}
 				applying = true;
 				try {
+					const snapshot = JSON.stringify(discount_snapshot(invoice, percentage));
+					let approval = "";
+					if (pos_options.require_discount_password && percentage > 0) {
+						const password = dialog.get_value("approval_password");
+						if (!password) {
+							frappe.msgprint(__("Ingrese la contraseña para aprobar el descuento."));
+							return;
+						}
+						try {
+							approval = await frappe.xcall("retail_tools.utils.pos_discount.approve_pos_discount", {
+								password, snapshot,
+							});
+						} finally {
+							await dialog.set_value("approval_password", "");
+						}
+					}
+					if (pos.frm?.doc !== invoice || Number(invoice.docstatus) !== 0 ||
+						JSON.stringify(discount_snapshot(invoice, percentage)) !== snapshot) {
+						frappe.msgprint(__("La factura cambió. Abra nuevamente el descuento para aplicarlo."));
+						return;
+					}
 					const field = percentage === 0 && !Number(invoice.additional_discount_percentage)
 						? "discount_amount" : "additional_discount_percentage";
 					await frappe.model.set_value(invoice.doctype, invoice.name, field, percentage);
 					await frm.trigger("calculate_taxes_and_totals");
+					await frappe.model.set_value(
+						invoice.doctype, invoice.name, "retail_tools_discount_approval", approval
+					);
 					pos.cart?.hide_discount_control(Number(invoice.additional_discount_percentage) || 0);
 					pos.cart?.update_totals_section(frm);
 					on_applied();
@@ -292,7 +338,10 @@
 					// Retry catalog lookup when the cashier reopens the POS.
 				});
 			};
-			const receipt_options = { hide_email_receipt: false, enable_whatsapp_link: false };
+			const pos_options = {
+				loaded: false, hide_email_receipt: false, enable_whatsapp_link: false,
+				allow_discount_without_profile_permission: false, require_discount_password: false,
+			};
 			const sync_discount_visibility = () => {
 				main.classList.toggle(
 					"rt-pos-hide-manual-discount",
@@ -312,7 +361,9 @@
 				main.classList.toggle("rt-pos-discount-applied", applied);
 				const native_control = totals.querySelector(".add-discount-wrapper");
 				let button = totals.querySelector(".rt-pos-discount-btn");
-				const allowed = Number(pos?.settings?.allow_discount_change) === 1 &&
+				const allowed = pos_options.loaded &&
+					(Number(pos?.settings?.allow_discount_change) === 1 ||
+						pos_options.allow_discount_without_profile_permission) &&
 					invoice && Number(invoice.docstatus) === 0 && !Number(invoice.is_return);
 				if (!allowed) {
 					button?.remove();
@@ -329,14 +380,14 @@
 				if (button.textContent !== label) button.textContent = label;
 			};
 			const sync_email_visibility = () => {
-				main.classList.toggle("rt-pos-hide-email-receipt", receipt_options.hide_email_receipt);
+				main.classList.toggle("rt-pos-hide-email-receipt", pos_options.hide_email_receipt);
 			};
 			const sync_whatsapp_button = () => {
 				const buttons = main.querySelector(".past-order-summary .summary-btns");
 				if (!buttons) return;
 				const doc = wrapper.pos?.order_summary?.doc;
 				const can_share =
-					receipt_options.enable_whatsapp_link &&
+					pos_options.enable_whatsapp_link &&
 					doc?.doctype === "POS Invoice" &&
 					Number(doc.docstatus) === 1 &&
 					buttons.children.length > 0;
@@ -364,10 +415,10 @@
 				sync_whatsapp_button();
 			}).observe(main, { childList: true, subtree: true });
 			$(main).on("click", ".rt-pos-discount-btn", () => {
-				show_discount_dialog(wrapper.pos, sync_discount_button);
+				show_discount_dialog(wrapper.pos, pos_options, sync_discount_button);
 			});
 			$(main).on("click", ".rt-whatsapp-btn", () => {
-				if (!receipt_options.enable_whatsapp_link) return;
+				if (!pos_options.enable_whatsapp_link) return;
 				const invoice_name = wrapper.pos?.order_summary?.doc?.name;
 				if (!invoice_name) return;
 				frappe.call({
@@ -382,8 +433,13 @@
 			});
 			frappe.xcall("retail_tools.utils.pos_invoice_share.get_pos_receipt_options")
 				.then((settings) => {
-					receipt_options.hide_email_receipt = Boolean(settings.hide_email_receipt);
-					receipt_options.enable_whatsapp_link = Boolean(settings.enable_whatsapp_link);
+					pos_options.hide_email_receipt = Boolean(settings.hide_email_receipt);
+					pos_options.enable_whatsapp_link = Boolean(settings.enable_whatsapp_link);
+					pos_options.allow_discount_without_profile_permission =
+						Boolean(settings.allow_discount_without_profile_permission);
+					pos_options.require_discount_password = Boolean(settings.require_discount_password);
+					pos_options.loaded = true;
+					sync_discount_button();
 					sync_email_visibility();
 					sync_whatsapp_button();
 				})

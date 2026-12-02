@@ -25,12 +25,16 @@ def _setting_enabled(fieldname: str, default: bool = False) -> bool:
 
 @frappe.whitelist()
 def get_pos_receipt_options() -> dict[str, bool]:
-	"""Expose only the POS button options to signed-in cashiers."""
+	"""Expose POS button and discount options without exposing the password."""
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Debe iniciar sesión para consultar las opciones del Punto de Venta."), frappe.PermissionError)
 	return {
 		"hide_email_receipt": _setting_enabled("hide_pos_email_receipt"),
 		"enable_whatsapp_link": _setting_enabled("enable_pos_whatsapp_link", default=True),
+		"allow_discount_without_profile_permission": _setting_enabled(
+			"allow_pos_discount_without_profile_permission"
+		),
+		"require_discount_password": _setting_enabled("require_pos_discount_password"),
 	}
 
 

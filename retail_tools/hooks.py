@@ -163,13 +163,14 @@ after_migrate = "retail_tools.setup.after_migrate"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+    "POS Invoice": {
+        "before_submit": "retail_tools.utils.pos_discount.validate_pos_discount_approval",
+    },
+    "Sales Invoice": {
+        "before_submit": "retail_tools.utils.pos_discount.validate_pos_discount_approval",
+    },
+}
 
 # Scheduled Tasks
 # ---------------

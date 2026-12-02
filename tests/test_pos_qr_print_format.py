@@ -43,14 +43,43 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertTrue({
 			"qr_url", "qr_subtitle", "qr_label", "pos_footer_message",
 			"hide_pos_email_receipt", "enable_pos_whatsapp_link",
+			"allow_pos_discount_without_profile_permission", "require_pos_discount_password",
+			"pos_discount_password",
 		}.issubset(fieldnames))
 		fields = {field["fieldname"]: field for field in doc["fields"]}
 		self.assertEqual(fields["hide_pos_email_receipt"]["default"], "0")
 		self.assertEqual(fields["enable_pos_whatsapp_link"]["default"], "1")
+		self.assertEqual(fields["allow_pos_discount_without_profile_permission"]["default"], "0")
+		self.assertEqual(fields["require_pos_discount_password"]["default"], "0")
+		self.assertEqual(fields["pos_discount_password"]["fieldtype"], "Password")
+		self.assertEqual(fields["pos_discount_password"]["depends_on"], "eval:doc.require_pos_discount_password")
 		roles = {p["role"] for p in doc["permissions"]}
 		self.assertIn("System Manager", roles)
 		self.assertIn("RT Cajero", roles)
 		self.assertIn("RT Responsable de Tienda", roles)
+
+	def test_discount_password_is_required_only_when_the_option_is_enabled(self):
+		from retail_tools.retail_tools.doctype.retail_tools_settings import retail_tools_settings
+
+		settings = types.SimpleNamespace(
+			require_pos_discount_password=1,
+			pos_discount_password="",
+			get_password=lambda field, raise_exception=False: None,
+			qr_url="", qr_subtitle="", qr_label="",
+		)
+		with (
+			mock.patch.object(retail_tools_settings, "_", side_effect=lambda text: text),
+			mock.patch.object(retail_tools_settings.frappe, "throw", side_effect=ValueError),
+		):
+			with self.assertRaises(ValueError):
+				retail_tools_settings.RetailToolsSettings.validate(settings)
+
+		settings.pos_discount_password = "********"
+		settings.get_password = lambda field, raise_exception=False: "clave guardada"
+		retail_tools_settings.RetailToolsSettings.validate(settings)
+		settings.require_pos_discount_password = 0
+		settings.pos_discount_password = ""
+		retail_tools_settings.RetailToolsSettings.validate(settings)
 
 	def test_get_pos_qr_context_reads_settings(self):
 		from retail_tools.utils import qr

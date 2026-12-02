@@ -39,6 +39,8 @@ def load_module(
 	print_format_available=True,
 	whatsapp_enabled=None,
 	hide_email_receipt=None,
+	allow_discount_without_profile_permission=None,
+	require_discount_password=None,
 	share_expiry="2026-12-30",
 	share_exists=True,
 ):
@@ -72,6 +74,8 @@ def load_module(
 		return {
 			"enable_pos_whatsapp_link": whatsapp_enabled,
 			"hide_pos_email_receipt": hide_email_receipt,
+			"allow_pos_discount_without_profile_permission": allow_discount_without_profile_permission,
+			"require_pos_discount_password": require_discount_password,
 		}.get(field)
 
 	fake_frappe.db = types.SimpleNamespace(get_value=get_value, get_single_value=get_single_value)
@@ -93,13 +97,24 @@ class PosInvoiceShareTest(unittest.TestCase):
 		module, _, _ = load_module(FakeInvoice())
 		self.assertEqual(
 			module.get_pos_receipt_options(),
-			{"hide_email_receipt": False, "enable_whatsapp_link": True},
+			{
+				"hide_email_receipt": False, "enable_whatsapp_link": True,
+				"allow_discount_without_profile_permission": False,
+				"require_discount_password": False,
+			},
 		)
 
-		module, _, _ = load_module(FakeInvoice(), hide_email_receipt="1", whatsapp_enabled="0")
+		module, _, _ = load_module(
+			FakeInvoice(), hide_email_receipt="1", whatsapp_enabled="0",
+			allow_discount_without_profile_permission="1", require_discount_password="1",
+		)
 		self.assertEqual(
 			module.get_pos_receipt_options(),
-			{"hide_email_receipt": True, "enable_whatsapp_link": False},
+			{
+				"hide_email_receipt": True, "enable_whatsapp_link": False,
+				"allow_discount_without_profile_permission": True,
+				"require_discount_password": True,
+			},
 		)
 
 	def test_short_link_redirects_to_80mm_format_even_when_profile_selects_50mm(self):

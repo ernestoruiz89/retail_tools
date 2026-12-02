@@ -548,7 +548,29 @@ def setup_custom_fields():
 				"hidden": 1,
 				"unique": 1,
 			}
-		]
+		],
+		"POS Invoice": [
+			{
+				"fieldname": "retail_tools_discount_approval",
+				"label": "Retail Tools Discount Approval",
+				"fieldtype": "Small Text",
+				"insert_after": "additional_discount_percentage",
+				"read_only": 1,
+				"no_copy": 1,
+				"hidden": 1,
+			},
+		],
+		"Sales Invoice": [
+			{
+				"fieldname": "retail_tools_discount_approval",
+				"label": "Retail Tools Discount Approval",
+				"fieldtype": "Small Text",
+				"insert_after": "additional_discount_percentage",
+				"read_only": 1,
+				"no_copy": 1,
+				"hidden": 1,
+			},
+		],
 	}
 	create_custom_fields(custom_fields, update=True)
 

@@ -12,7 +12,11 @@
   "pos_footer_message",
   "pos_receipt_buttons_section",
   "hide_pos_email_receipt",
-  "enable_pos_whatsapp_link"
+  "enable_pos_whatsapp_link",
+  "pos_discount_section",
+  "allow_pos_discount_without_profile_permission",
+  "require_pos_discount_password",
+  "pos_discount_password"
  ],
  "fields": [
   {
@@ -69,6 +73,33 @@
    "fieldname": "enable_pos_whatsapp_link",
    "fieldtype": "Check",
    "label": "Mostrar botón para enviar link por WhatsApp"
+  },
+  {
+   "fieldname": "pos_discount_section",
+   "fieldtype": "Section Break",
+   "label": "Descuentos en POS"
+  },
+  {
+   "default": "0",
+   "description": "Muestra el botón de descuento general y permite aplicarlo aunque el Perfil POS no permita cambiar descuentos. No habilita el descuento por producto.",
+   "fieldname": "allow_pos_discount_without_profile_permission",
+   "fieldtype": "Check",
+   "label": "Permitir descuento general sin permiso del Perfil POS"
+  },
+  {
+   "default": "0",
+   "description": "Exige la contraseña configurada antes de aplicar un descuento general en el POS.",
+   "fieldname": "require_pos_discount_password",
+   "fieldtype": "Check",
+   "label": "Solicitar contraseña para descuentos"
+  },
+  {
+   "depends_on": "eval:doc.require_pos_discount_password",
+   "description": "Contraseña de aprobación para descuentos generales en el POS.",
+   "fieldname": "pos_discount_password",
+   "fieldtype": "Password",
+   "label": "Contraseña para aprobar descuentos",
+   "mandatory_depends_on": "eval:doc.require_pos_discount_password"
   }
  ],
  "issingle": 1,
