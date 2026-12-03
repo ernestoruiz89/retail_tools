@@ -8,9 +8,11 @@
       <div>{{ doc.name }}</div>
       <div>{{ _('POS') }}: {{ doc.pos_profile }}</div>
       <div>{{ _('User') }}: {{ doc.user }}</div>
+      {% block period %}
       <div class="pcr50-period">{{ frappe.format(doc.period_start_date, {'fieldtype': 'Datetime'}) }}</div>
       <div>↓</div>
       <div>{{ frappe.format(doc.period_end_date, {'fieldtype': 'Datetime'}) }}</div>
+      {% endblock %}
     </div>
   </div>
 
@@ -47,9 +49,11 @@
     <div class="pcr50-section-title">{{ _('Transactions') }} ({{ transactions | length }})</div>
     {% for txn in transactions %}
     <div class="pcr50-transaction">
+      {% block transaction scoped %}
       <div class="pcr50-invoice">{{ txn.get('pos_invoice') or txn.get('sales_invoice') }}{% if txn.is_return %} <span class="pcr50-return">{{ _('RET') }}</span>{% endif %}</div>
       <div class="pcr50-customer">{{ txn.customer }}</div>
       <div class="pcr50-row"><span>{{ frappe.format(txn.posting_date, {'fieldtype': 'Date'}) }}</span><span>{{ frappe.format(txn.grand_total, {'fieldtype': 'Currency'}) }}</span></div>
+      {% endblock %}
     </div>
     {% endfor %}
   </div>

@@ -1,0 +1,15 @@
+{% extends "retail_tools/templates/print_formats/pos_closing_50mm.html" %}
+
+{% block period %}
+<div>{{ frappe.format(doc.period_start_date, {'fieldtype': 'Datetime'}) }} – {{ frappe.format(doc.period_end_date, {'fieldtype': 'Datetime'}) }}</div>
+{% endblock %}
+
+{% block transaction %}
+<div class="pcr50-row">
+  <span>{{ txn.get('pos_invoice') or txn.get('sales_invoice') }}{% if txn.is_return %} · {{ _('RET') }}{% endif %}</span>
+  <span>{{ frappe.format(txn.grand_total, {'fieldtype': 'Currency'}) }}</span>
+</div>
+<div class="pcr50-row">
+  <span>{{ txn.customer }}</span><span>{{ frappe.format(txn.posting_date, {'fieldtype': 'Date'}) }}</span>
+</div>
+{% endblock %}

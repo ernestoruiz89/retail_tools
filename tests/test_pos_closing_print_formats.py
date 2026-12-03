@@ -1,4 +1,4 @@
-"""Render the 50 mm POS closing formats and verify their installation."""
+"""Render thermal POS closing formats and verify their installation."""
 
 import importlib
 import sys
@@ -15,6 +15,9 @@ from retail_tools.utils.pos_closing_print_format import (
 	POS_CLOSING_50MM_PRINT_FORMAT_HTML,
 	POS_CLOSING_50MM_PRINT_FORMAT_NAME,
 	POS_CLOSING_50MM_PRINT_FORMATS,
+	POS_CLOSING_80MM_BOLD_PRINT_FORMAT_HTML,
+	POS_CLOSING_80MM_BOLD_PRINT_FORMAT_NAME,
+	POS_CLOSING_PRINT_FORMATS,
 )
 
 
@@ -22,7 +25,7 @@ APP_ROOT = Path(__file__).resolve().parents[1]
 
 
 class PosClosingPrintFormatsTest(unittest.TestCase):
-	def test_both_formats_render_sales_payments_and_points(self):
+	def test_formats_render_sales_payments_and_points(self):
 		translations = {
 			"POS CLOSING": "CIERRE DE CAJA",
 			"Paid with Points": "Pagado con puntos",
@@ -51,7 +54,7 @@ class PosClosingPrintFormatsTest(unittest.TestCase):
 			utils=types.SimpleNamespace(now=lambda: "2026-12-01 18:00"),
 		)
 		env = Environment(loader=FileSystemLoader(APP_ROOT))
-		for name, html, css, font_size in POS_CLOSING_50MM_PRINT_FORMATS:
+		for name, html, css, font_size in POS_CLOSING_PRINT_FORMATS:
 			with self.subTest(name=name):
 				rendered = env.from_string(html).render(
 					doc=closing, frappe=fake_frappe, _=lambda text: translations.get(text, text),
@@ -65,8 +68,13 @@ class PosClosingPrintFormatsTest(unittest.TestCase):
 				self.assertIn("Apertura", rendered)
 				self.assertIn("Esperado", rendered)
 				self.assertIn("Diferencia", rendered)
-				self.assertIn("size: 50mm auto;", css)
-				self.assertEqual(font_size, 11 if name == POS_CLOSING_50MM_BOLD_PRINT_FORMAT_NAME else 9)
+				if name == POS_CLOSING_80MM_BOLD_PRINT_FORMAT_NAME:
+					self.assertIn("width: 80mm !important;", css)
+					self.assertIn("font-weight: 700;", css)
+					self.assertEqual(font_size, 12)
+				else:
+					self.assertIn("size: 50mm auto;", css)
+					self.assertEqual(font_size, 11 if name == POS_CLOSING_50MM_BOLD_PRINT_FORMAT_NAME else 9)
 
 		self.assertEqual(POS_CLOSING_50MM_PRINT_FORMAT_NAME, "Cierre POS 50mm")
 		self.assertEqual(POS_CLOSING_50MM_BOLD_PRINT_FORMAT_NAME, "Cierre POS 50mm Negrita")
@@ -84,6 +92,19 @@ class PosClosingPrintFormatsTest(unittest.TestCase):
 		)
 		self.assertIn("LEGACY-1", rendered)
 		self.assertNotIn("ACC-PSINV-2026-00014", rendered)
+
+		closing["pos_transactions"] = []
+		closing["sales_invoices"] = [{
+			"sales_invoice": "RETURN-1", "customer": "Cliente", "posting_date": "2026-12-01",
+			"grand_total": -20, "is_return": 1,
+		}]
+		rendered = env.from_string(POS_CLOSING_80MM_BOLD_PRINT_FORMAT_HTML).render(
+			doc=closing, frappe=fake_frappe, _=lambda text: translations.get(text, text),
+			get_pos_closing_loyalty_amount=lambda doc: 0,
+		)
+		self.assertIn("ACC-PSINV-2026-00014", rendered)
+		self.assertIn("RETURN-1 · RET", rendered)
+		self.assertIn("C$ -20.00", rendered)
 
 	def test_new_formats_are_editable_and_not_overwritten_on_migrate(self):
 		inserted = []
@@ -121,10 +142,11 @@ class PosClosingPrintFormatsTest(unittest.TestCase):
 			setup.setup_pos_closing_print_formats()
 			sys.modules.pop("retail_tools.setup", None)
 
-		self.assertEqual(len(inserted), 2)
+		self.assertEqual(len(inserted), 3)
 		self.assertEqual({entry["name"] for entry in inserted}, {
 			POS_CLOSING_50MM_PRINT_FORMAT_NAME,
 			POS_CLOSING_50MM_BOLD_PRINT_FORMAT_NAME,
+			POS_CLOSING_80MM_BOLD_PRINT_FORMAT_NAME,
 		})
 		for entry in inserted:
 			self.assertEqual(entry["doc_type"], "POS Closing Entry")

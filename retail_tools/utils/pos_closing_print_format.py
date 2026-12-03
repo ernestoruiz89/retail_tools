@@ -1,4 +1,4 @@
-"""Editable 50 mm POS closing print formats."""
+"""Editable thermal POS closing print formats."""
 
 POS_CLOSING_50MM_PRINT_FORMAT_NAME = "Cierre POS 50mm"
 POS_CLOSING_50MM_BOLD_PRINT_FORMAT_NAME = "Cierre POS 50mm Negrita"
@@ -164,5 +164,68 @@ POS_CLOSING_50MM_PRINT_FORMATS = (
 		POS_CLOSING_50MM_PRINT_FORMAT_HTML,
 		POS_CLOSING_50MM_BOLD_PRINT_FORMAT_CSS,
 		11,
+	),
+)
+
+POS_CLOSING_80MM_BOLD_PRINT_FORMAT_NAME = "Cierre POS 80mm Negrita"
+POS_CLOSING_80MM_BOLD_PRINT_FORMAT_HTML = (
+	'{% include "retail_tools/templates/print_formats/pos_closing_80mm_bold.html" %}'
+)
+POS_CLOSING_80MM_BOLD_PRINT_FORMAT_CSS = """@page { margin: 0; }
+.print-format-gutter { padding: 0 !important; }
+.print-format {
+	box-sizing: border-box;
+	width: 80mm !important;
+	max-width: 80mm !important;
+	min-height: 0 !important;
+	margin: 0 auto !important;
+	padding: 1mm 3mm !important;
+}
+.pcr50-ticket {
+	font: 700 12px/1.12 Arial, Helvetica, sans-serif;
+	font-variant-numeric: tabular-nums;
+	color: #000;
+	word-wrap: break-word;
+}
+.pcr50-ticket * { box-sizing: border-box; font-weight: 700; }
+.pcr50-header, .pcr50-section-title, .pcr50-footer { text-align: center; }
+.pcr50-company { font-size: 15px; }
+.pcr50-title { font-size: 14px; }
+.pcr50-meta, .pcr50-printed-at { font-size: 11px; }
+.pcr50-section { border-top: 1px dashed #000; margin-top: 2px; padding-top: 2px; }
+.pcr50-section-title { margin-bottom: 1px; text-transform: uppercase; }
+.pcr50-row { display: table; width: 100%; }
+.pcr50-row > span { display: table-cell; vertical-align: baseline; }
+.pcr50-row > span:last-child { text-align: right; white-space: nowrap; padding-left: 3px; }
+.pcr50-row.total, .pcr50-payment-totals { border-top: 1px solid #000; }
+.pcr50-payment + .pcr50-payment, .pcr50-transaction + .pcr50-transaction { border-top: 1px dotted #999; }
+.pcr50-payment, .pcr50-payment-totals, .pcr50-transaction { padding: 1px 0; page-break-inside: avoid; }
+/* Two pairs per line. Suppress the whitespace between inline tables. */
+.pcr50-payment, .pcr50-payment-totals { font-size: 0; }
+.pcr50-payment-name { font-size: 12px; }
+.pcr50-payment .pcr50-row, .pcr50-payment-totals .pcr50-row {
+	display: inline-table;
+	width: 50%;
+	font-size: 11px;
+	vertical-align: top;
+}
+.pcr50-payment .pcr50-row:nth-of-type(even), .pcr50-payment-totals .pcr50-row:nth-of-type(even) {
+	padding-right: 5px;
+}
+.pcr50-payment .pcr50-row span:last-child, .pcr50-payment-totals .pcr50-row span:last-child {
+	white-space: normal;
+}
+.pcr50-transaction .pcr50-row { table-layout: fixed; }
+.pcr50-transaction .pcr50-row span:last-child { width: 35%; white-space: normal; }
+.pcr50-footer { page-break-inside: avoid; }
+.pcr50-signature { border-top: 1px solid #000; margin: 6mm auto 1px; width: 65%; }
+"""
+
+POS_CLOSING_PRINT_FORMATS = POS_CLOSING_50MM_PRINT_FORMATS + (
+	(
+		POS_CLOSING_80MM_BOLD_PRINT_FORMAT_NAME,
+		POS_CLOSING_80MM_BOLD_PRINT_FORMAT_HTML,
+		POS_CLOSING_80MM_BOLD_PRINT_FORMAT_CSS,
+		12,
 	),
 )

@@ -474,13 +474,13 @@ def setup_pos_invoice_print_format():
 
 
 def setup_pos_closing_print_formats():
-	"""Add editable 50 mm POS closing formats without replacing site edits."""
-	from retail_tools.utils.pos_closing_print_format import POS_CLOSING_50MM_PRINT_FORMATS
+	"""Add editable thermal POS closing formats without replacing site edits."""
+	from retail_tools.utils.pos_closing_print_format import POS_CLOSING_PRINT_FORMATS
 
 	if not frappe.db.exists("DocType", "POS Closing Entry"):
 		return
 
-	for name, html, css, font_size in POS_CLOSING_50MM_PRINT_FORMATS:
+	for name, html, css, font_size in POS_CLOSING_PRINT_FORMATS:
 		if frappe.db.exists("Print Format", name):
 			continue
 		frappe.get_doc(
