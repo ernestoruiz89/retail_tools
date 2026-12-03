@@ -5,11 +5,9 @@
 {% endblock %}
 
 {% block transaction %}
-<div class="pcr50-row">
-  <span>{{ txn.get('pos_invoice') or txn.get('sales_invoice') }}{% if txn.is_return %} · {{ _('RET') }}{% endif %}</span>
-  <span>{{ frappe.format(txn.grand_total, {'fieldtype': 'Currency'}) }}</span>
+<div class="pcr50-row" style="table-layout: auto">
+  <span>{{ txn.get('pos_invoice') or txn.get('sales_invoice') }}{% if txn.posting_date %} <small style="white-space: nowrap">({{ frappe.format(txn.posting_date, {'fieldtype': 'Date'}) }})</small>{% endif %}</span>
+  <span style="width: 1%; white-space: nowrap">{{ frappe.format(txn.grand_total, {'fieldtype': 'Currency'}) }}</span>
 </div>
-<div class="pcr50-row">
-  <span>{{ txn.customer }}</span><span>{{ frappe.format(txn.posting_date, {'fieldtype': 'Date'}) }}</span>
-</div>
+<div class="pcr50-customer">{% if txn.is_return %}{{ _('RET') }} · {% endif %}{{ txn.customer }}</div>
 {% endblock %}

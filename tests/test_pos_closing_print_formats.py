@@ -102,8 +102,9 @@ class PosClosingPrintFormatsTest(unittest.TestCase):
 			doc=closing, frappe=fake_frappe, _=lambda text: translations.get(text, text),
 			get_pos_closing_loyalty_amount=lambda doc: 0,
 		)
-		self.assertIn("ACC-PSINV-2026-00014", rendered)
-		self.assertIn("RETURN-1 · RET", rendered)
+		self.assertRegex(rendered, r'ACC-PSINV-2026-00014 <small[^>]*>\(2026-12-01\)</small></span>')
+		self.assertRegex(rendered, r'RETURN-1 <small[^>]*>\(2026-12-01\)</small></span>')
+		self.assertIn('<div class="pcr50-customer">RET · Cliente</div>', rendered)
 		self.assertIn("C$ -20.00", rendered)
 
 	def test_new_formats_are_editable_and_not_overwritten_on_migrate(self):
