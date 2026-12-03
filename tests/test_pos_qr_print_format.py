@@ -205,13 +205,13 @@ class PosQrPrintFormatTest(unittest.TestCase):
 			sys.modules.pop("retail_tools.setup", None)
 			setup = importlib.import_module("retail_tools.setup")
 
-			# First run creates all 3 editable (standard='No') Print Formats (80mm, 50mm, 50mm Negrita)
+			# Both paper widths have a regular and a bold editable format.
 			setup.setup_pos_invoice_print_format()
-			self.assertEqual(len(inserted), 3)
+			self.assertEqual(len(inserted), 4)
 			names = [p["name"] for p, _ in inserted]
 			self.assertEqual(
 				names,
-				["Factura POS con QR", "Factura POS con QR 50mm", "Factura POS con QR 50mm Negrita"],
+				["Factura POS con QR", "Factura POS con QR 80mm Negrita", "Factura POS con QR 50mm", "Factura POS con QR 50mm Negrita"],
 			)
 			for payload, ignore_perm in inserted:
 				self.assertTrue(ignore_perm)
@@ -223,7 +223,7 @@ class PosQrPrintFormatTest(unittest.TestCase):
 
 			# Second run does NOT overwrite user edits
 			setup.setup_pos_invoice_print_format()
-			self.assertEqual(len(inserted), 3)
+			self.assertEqual(len(inserted), 4)
 
 	def test_existing_80mm_layout_upgrades_keep_other_edits_and_are_idempotent(self):
 		from retail_tools.utils.pos_print_format import POS_INVOICE_80MM_LEGACY_ITEMS_HTML

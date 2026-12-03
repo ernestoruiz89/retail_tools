@@ -223,6 +223,7 @@
 	}
 
 	function show_whatsapp_dialog(share) {
+		const greeting = "¡Gracias por tu compra!";
 		const escaped_name = frappe.utils.escape_html(share.invoice_name);
 		const escaped_invoice_url = frappe.utils.escape_html(share.invoice_url);
 		const dialog = new frappe.ui.Dialog({
@@ -238,7 +239,7 @@
 				{
 					fieldname: "share_links",
 					fieldtype: "HTML",
-					options: `<p>${__("El mensaje incluirá el enlace de la factura.")}</p>
+					options: `<p>${greeting}</p>
 						<p><strong>${escaped_name}</strong><br>
 						<a href="${escaped_invoice_url}" target="_blank" rel="noopener noreferrer">${__("Ver factura")}</a></p>`,
 				},
@@ -252,7 +253,8 @@
 					return;
 				}
 
-				const url = `https://wa.me/${digits}?text=${encodeURIComponent(share.invoice_url)}`;
+				const message = `${greeting}\n${share.invoice_url}`;
+				const url = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 				window.open(url, "_blank", "noopener,noreferrer");
 				dialog.hide();
 			},

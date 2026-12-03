@@ -416,6 +416,64 @@ POS_INVOICE_PRINT_FORMAT_HTML = """{% set rt = get_pos_qr_context() %}
 </div>
 """
 
+POS_INVOICE_80MM_BOLD_PRINT_FORMAT_NAME = "Factura POS con QR 80mm Negrita"
+
+POS_INVOICE_80MM_BOLD_ITEMS_HTML = """  <div class="rt-pos-items">
+    {% for item in doc.items %}
+    {% set barcode = item.barcode or frappe.db.get_value("Item Barcode", {"parent": item.item_code}, "barcode") %}
+    <div class="rt-pos-item">
+      <div class="rt-pos-item-name">{{ item.item_name | e }}{% if barcode %} · <span class="rt-pos-barcode">{{ barcode | e }}</span>{% endif %}</div>
+      <div class="rt-pos-item-calc">
+        <span>{{ item.qty | int if item.qty == item.qty | int else item.qty }} x {{ item.get_formatted("rate") }}{% if item.discount_percentage %} (Desc. {{ "%.1f"|format(item.discount_percentage) }}%){% endif %}</span>
+        <span>{{ item.get_formatted("amount") }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>"""
+
+POS_INVOICE_80MM_BOLD_PRINT_FORMAT_HTML = POS_INVOICE_PRINT_FORMAT_HTML.replace(
+	POS_INVOICE_80MM_COMPACT_ITEMS_HTML, POS_INVOICE_80MM_BOLD_ITEMS_HTML, 1
+)
+
+POS_INVOICE_80MM_BOLD_PRINT_FORMAT_CSS = POS_INVOICE_PRINT_FORMAT_CSS + """
+.print-format { box-sizing: border-box; }
+.rt-pos-ticket, .rt-pos-ticket * { font-weight: 700; }
+.rt-pos-ticket { font-family: Arial, Helvetica, sans-serif; line-height: 1.1; }
+.rt-pos-header { padding-bottom: 2px; margin-bottom: 2px; }
+.rt-pos-company, .rt-pos-section-title { margin-bottom: 1px; }
+.rt-pos-title { margin: 2px 0; }
+.rt-pos-company-info, .rt-pos-meta, .rt-pos-footer { line-height: 1.1; }
+.rt-pos-meta, .rt-pos-footer { margin-top: 2px; }
+.rt-pos-items { margin-bottom: 2px; }
+.rt-pos-item { padding: 1px 0; page-break-inside: avoid; }
+.rt-pos-item-name { line-height: 1.1; word-wrap: break-word; }
+.rt-pos-barcode { font-size: 11px; }
+.rt-pos-item-calc, .rt-pos-row {
+	display: table;
+	width: 100%;
+	margin: 0;
+}
+.rt-pos-item-calc > span, .rt-pos-row > span {
+	display: table-cell;
+	vertical-align: baseline;
+	white-space: normal;
+}
+.rt-pos-item-calc > span:last-child, .rt-pos-row > span:last-child {
+	text-align: right;
+	white-space: nowrap;
+	width: 1%;
+	padding-left: 3px;
+}
+.rt-pos-totals, .rt-pos-payments, .rt-pos-loyalty,
+.rt-pos-qr-block, .rt-pos-row.grand-total { margin-top: 2px; padding-top: 2px; }
+.rt-pos-qr-img { margin: 2px auto; }
+.rt-pos-qr-label, .rt-pos-qr-handle { margin-top: 1px; }
+@media print {
+	.print-format-gutter { padding: 0 !important; }
+	.print-format { padding: 1mm 3mm !important; }
+}
+"""
+
 POS_INVOICE_50MM_PRINT_FORMAT_NAME = "Factura POS con QR 50mm"
 
 POS_INVOICE_50MM_PRINT_FORMAT_CSS = """@page {
@@ -1070,6 +1128,12 @@ POS_INVOICE_50MM_BOLD_PRINT_FORMAT_HTML = """{% set rt = get_pos_qr_context() %}
 
 POS_INVOICE_PRINT_FORMATS = (
 	(POS_INVOICE_PRINT_FORMAT_NAME, POS_INVOICE_PRINT_FORMAT_HTML, POS_INVOICE_PRINT_FORMAT_CSS, 12),
+	(
+		POS_INVOICE_80MM_BOLD_PRINT_FORMAT_NAME,
+		POS_INVOICE_80MM_BOLD_PRINT_FORMAT_HTML,
+		POS_INVOICE_80MM_BOLD_PRINT_FORMAT_CSS,
+		12,
+	),
 	(POS_INVOICE_50MM_PRINT_FORMAT_NAME, POS_INVOICE_50MM_PRINT_FORMAT_HTML, POS_INVOICE_50MM_PRINT_FORMAT_CSS, 9),
 	(
 		POS_INVOICE_50MM_BOLD_PRINT_FORMAT_NAME,
