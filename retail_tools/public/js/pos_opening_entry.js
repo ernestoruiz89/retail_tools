@@ -19,7 +19,8 @@ frappe.ui.form.on("POS Opening Entry", {
 					fieldname: "start",
 					fieldtype: "Datetime",
 					label: __("Nueva fecha y hora de inicio"),
-					default: previous,
+					// The Datetime control accepts seconds. Keep the original precision for the stale-edit check.
+					default: previous.replace(/\.\d+$/, ""),
 					reqd: 1,
 					description: __("El cierre incluirá las facturas del turno a partir de esta fecha y hora."),
 				}],
