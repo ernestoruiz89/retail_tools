@@ -299,6 +299,24 @@ class PosQrPrintFormatTest(unittest.TestCase):
 		self.assertIn(layout_patch, patches)
 		self.assertLess(patches.index(font_patch), patches.index(layout_patch))
 
+	def test_cashier_patch_preserves_custom_html_and_runs_once(self):
+		from retail_tools.utils.pos_print_format import POS_INVOICE_PRINT_FORMAT_HTML
+
+		module = "retail_tools.retail_tools.patches.fix_pos_receipt_cashier_v1"
+		self.assertIn(module, (APP / "patches.txt").read_text().splitlines())
+		legacy = "{{ frappe.utils.get_fullname(doc.owner) }}"
+		current = '{{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}'
+		self.assertIn(current, POS_INVOICE_PRINT_FORMAT_HTML)
+		receipt = mock.Mock(doc_type="POS Invoice", html=f"<header>Mi tienda</header>{legacy}")
+		frappe = mock.Mock()
+		frappe.get_doc.return_value = receipt
+		with mock.patch.dict(sys.modules, {"frappe": frappe}):
+			patch = importlib.import_module(module)
+			patch.execute()
+			patch.execute()
+		self.assertEqual(receipt.html, f"<header>Mi tienda</header>{current}")
+		receipt.save.assert_called_once_with(ignore_permissions=True)
+
 
 if __name__ == "__main__":
 	unittest.main()

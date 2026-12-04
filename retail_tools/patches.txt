@@ -13,3 +13,4 @@ retail_tools.retail_tools.patches.compact_pos_80mm_items_v1
 retail_tools.retail_tools.patches.restore_standard_docperms_v1
 retail_tools.retail_tools.patches.restore_standard_docperms_v2
 retail_tools.retail_tools.patches.restore_standard_docperms_v3
+retail_tools.retail_tools.patches.fix_pos_receipt_cashier_v1
