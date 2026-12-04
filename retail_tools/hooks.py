@@ -66,7 +66,10 @@ website_route_rules = [
 ]
 
 # include js in doctype views
-doctype_js = {"POS Invoice": "public/js/pos_invoice.js"}
+doctype_js = {
+    "POS Invoice": "public/js/pos_invoice.js",
+    "POS Opening Entry": "public/js/pos_opening_entry.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -165,6 +168,9 @@ after_migrate = "retail_tools.setup.after_migrate"
 # Hook on document methods and events
 
 doc_events = {
+    "POS Closing Entry": {
+        "validate": "retail_tools.utils.pos_opening.validate_closing_start",
+    },
     "POS Invoice": {
         "before_submit": "retail_tools.utils.pos_discount.validate_pos_discount_approval",
     },
