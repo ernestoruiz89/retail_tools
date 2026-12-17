@@ -13,6 +13,7 @@ from functools import lru_cache
 
 import frappe
 from frappe import _
+from frappe.utils import add_days, nowdate
 
 
 @lru_cache(maxsize=1)
@@ -293,42 +294,27 @@ def _get_loyalty_points(customer: str) -> dict | None:
     if not loyalty_program:
         return None
 
-    # Calculate total points
-    result = frappe.db.sql(
+    # ERPNext inserts valid entries at docstatus 0. Redemptions share the
+    # original earning's expiry date and reduce both balances.
+    today = nowdate()
+    balance = frappe.db.sql(
         """
-        SELECT 
-            COALESCE(SUM(loyalty_points), 0) as total_points
+        SELECT
+            COALESCE(SUM(loyalty_points), 0) AS total_points,
+            COALESCE(SUM(CASE WHEN expiry_date <= %s THEN loyalty_points ELSE 0 END), 0) AS expiring_soon
         FROM `tabLoyalty Point Entry`
         WHERE customer = %s
-          AND docstatus = 1
+          AND loyalty_program = %s
+          AND docstatus < 2
+          AND posting_date <= %s
+          AND expiry_date >= %s
         """,
-        (customer,),
+        (add_days(today, 30), customer, loyalty_program, today, today),
         as_dict=True,
-    )
-
-    total_points = result[0].total_points if result else 0
-
-    # Get expiring points (next 30 days)
-    from frappe.utils import add_days, nowdate
-
-    expiring = frappe.db.sql(
-        """
-        SELECT 
-            COALESCE(SUM(loyalty_points), 0) as points
-        FROM `tabLoyalty Point Entry`
-        WHERE customer = %s
-          AND docstatus = 1
-          AND expiry_date BETWEEN %s AND %s
-          AND loyalty_points > 0
-        """,
-        (customer, nowdate(), add_days(nowdate(), 30)),
-        as_dict=True,
-    )
-
-    expiring_points = expiring[0].points if expiring else 0
+    )[0]
 
     return {
         "program": loyalty_program,
-        "total_points": total_points,
-        "expiring_soon": expiring_points,
+        "total_points": balance.total_points,
+        "expiring_soon": balance.expiring_soon,
     }
